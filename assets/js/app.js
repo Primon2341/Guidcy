@@ -6723,7 +6723,6 @@ cancelBooking=async function(bookingId,role){
         <select id="job-sector" onchange="window._renderFilteredJobs&&window._renderFilteredJobs()" style="height:40px;border:1px solid var(--border);border-radius:10px;padding:0 10px;font-family:inherit;font-size:13px;background:var(--surface)">${JOB_SECTOR_OPTIONS.map(([v,l])=>`<option value="${safe(v)}">${safe(l)}</option>`).join('')}</select>
         <button class="btn" onclick="clearJobFilters()" style="height:40px;padding:0 14px;font-size:12px;white-space:nowrap">Clear filters</button>
       </div>
-      <div style="font-size:11px;color:var(--muted);margin:-4px 0 20px">Filters work on loaded results. Use <b>Load more jobs</b> to bring more listings from the selected search.</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:26px">
         ${['Software Engineer','Product Manager','Marketing','Finance','Data Analyst','HR','Sales','Legal','Healthcare','Business Analyst','DevOps','UI/UX Designer','Content Writer','Teacher'].map(t=>`<button onclick="document.getElementById('job-q').value='${safe(t)}';window._runJobSearch&&window._runJobSearch(1)" style="padding:5px 12px;border-radius:100px;border:1px solid var(--border);background:var(--surface);font-size:12px;font-family:inherit;cursor:pointer;color:var(--ink2);white-space:nowrap">${safe(t)}</button>`).join('')}
       </div>
@@ -6755,7 +6754,7 @@ cancelBooking=async function(bookingId,role){
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px;margin-bottom:20px">
           ${renderJobCards(filteredJobs)}
         </div>
-        ${_jobsCache.hasMore?`<div style="text-align:center;margin-bottom:40px"><button id="jobs-load-more" onclick="window._runJobSearch&&window._runJobSearch(${(_jobsCache.page||1)+1})" style="padding:12px 32px;border:1.5px solid var(--border);background:var(--surface);border-radius:14px;font-size:14px;font-weight:var(--font-weight-medium,500);cursor:pointer;font-family:inherit;color:var(--ink)">Load more jobs ↓</button><div style="font-size:11px;color:var(--muted);margin-top:8px">Use Load more if the selected site has fewer visible results.</div></div>`:'<div style="text-align:center;margin-bottom:40px;font-size:13px;color:var(--muted)">All available results shown</div>'}
+        ${_jobsCache.hasMore?`<div style="text-align:center;margin-bottom:40px"><button id="jobs-load-more" onclick="window._runJobSearch&&window._runJobSearch(${(_jobsCache.page||1)+1})" style="padding:12px 32px;border:1.5px solid var(--border);background:var(--surface);border-radius:14px;font-size:14px;font-weight:var(--font-weight-medium,500);cursor:pointer;font-family:inherit;color:var(--ink)">Load more jobs ↓</button></div>`:'<div style="text-align:center;margin-bottom:40px;font-size:13px;color:var(--muted)">All available results shown</div>'}
         <div style="border-top:1px solid var(--border);padding-top:32px">
           <div style="font-family:'Cormorant Garamond',serif;font-size:clamp(20px,4vw,26px);font-weight:var(--font-weight-medium,500);margin-bottom:6px">Need help landing this role?</div>
           <div style="font-size:13px;color:var(--muted);margin-bottom:18px">Book a Guidcy expert — resume review, interview prep, salary negotiation</div>
