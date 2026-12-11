@@ -137,9 +137,10 @@
     return rows.map(normalizeConsultant);
   }
   async function loadCandidates(options){
-    options=options||{};var signal=options.signal;if(state.rows&&Date.now()-state.loadedAt<CACHE_MS)return state.rows;var rows=[];
+    options=options||{};var readState=state,signal=options.signal;if(state.rows&&Date.now()-state.loadedAt<CACHE_MS)return state.rows;var rows=[];
     try{rows=await directCandidates(signal)}catch(error){if((signal&&signal.aborted)||(error&&error.name==='AbortError'))throw abortError();console.warn('Guidcy shared search direct query failed; using the existing consultant source.',error)}
     if(!rows.length&&priorFetch){if(signal&&signal.aborted)throw abortError();rows=await priorFetch({maxPrice:99999,search:''});if(signal&&signal.aborted)throw abortError();rows=(rows||[]).filter(approved).map(normalizeConsultant)}
+    if(readState!==state)return loadCandidates(options);
     state.rows=rows||[];state.loadedAt=Date.now();state.vocabulary=buildVocabulary(state.rows);return state.rows;
   }
   function setRows(rows){if(!Array.isArray(rows)||!rows.length)return;state.rows=rows.map(normalizeConsultant);state.loadedAt=Date.now();state.vocabulary=buildVocabulary(state.rows)}
