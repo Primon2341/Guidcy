@@ -22015,7 +22015,7 @@ var oldUD=window.swUD,oldCD=window.swCD,oldAD=window.swAD;if(oldUD?.__guidcyPers
 	    box.id=id;
 	    box.className='guidcy-adaptive-recs';
 	    var anchor=null;
-	    anchor=page.querySelector('#jobs-main-area,#sf-results,#opp-results,.results,.grid')||page.firstElementChild||page;
+	    anchor=page.querySelector('#sf-results,#opp-results,.results,.grid')||page.firstElementChild||page;
 	    if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(box,anchor.nextSibling);
 	    else page.appendChild(box);
 	    return box;
@@ -22027,34 +22027,31 @@ var oldUD=window.swUD,oldCD=window.swCD,oldAD=window.swAD;if(oldUD?.__guidcyPers
 		    if(query.length<3){removeRecContainer(ctx.id);return}
 		    if(query.length<8&&!force)return;
 	    var key=ctx.id+'|'+query.slice(0,300);
-	    var renderedBox=document.getElementById('guidcy-adaptive-recs-'+ctx.id.replace(/^page-/,''));
-	    var nativeJobGrid=ctx.id==='page-jobs'?$('cons-rec-grid'):null;
-	    if(key===lastRecKey&&((renderedBox&&renderedBox.querySelector('.ccard'))||(nativeJobGrid&&nativeJobGrid.querySelector('.ccard'))))return;
+	    var isJobs=ctx.id==='page-jobs';
+	    var renderedBox=isJobs?$('cons-rec-grid'):$('guidcy-adaptive-recs-'+ctx.id.replace(/^page-/,''));
+	    if(key===lastRecKey&&renderedBox&&renderedBox.querySelector('.ccard'))return;
 	    if(key===lastRecKey&&!force)return;
 	    if(recInFlight[ctx.id])return;
 	    lastRecKey=key;
-	    var box=ensureRecContainer(ctx.id); if(!box)return;
+	    var box=isJobs?null:ensureRecContainer(ctx.id);
+	    if(!isJobs&&!box)return;
 	    recInFlight[ctx.id]=true;
-	    box.innerHTML='<h3>Relevant Guidcy consultants</h3><p>Finding approved consultants using profile, education, company, skill, and category signals...</p>';
+	    if(box)box.innerHTML='<h3>Relevant Guidcy consultants</h3><p>Finding approved consultants using profile, education, company, skill, and category signals...</p>';
 	    try{
 	      var res=await fetch('/api/expert-match',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal:query,sector:ctx.label,page_context:ctx.label,mode:'adaptive_recommendations',limit:6})});
 	      var data=await res.json();
 	      var matches=Array.isArray(data.matches)?data.matches:[];
-	      if(!matches.length){box.innerHTML='';box.style.display='none';return}
-	      box.style.display='';
+	      if(!matches.length){removeRecContainer(ctx.id);return}
 	      var grid='<div class="grid browse-grid guidcy-recommended-expert-grid guidcy-adaptive-grid">'+matches.map(recCard).join('')+'</div>';
-	      var target=ctx.id==='page-jobs'?$('cons-rec-grid'):null;
-	      if(target){
-	        target.innerHTML=grid;
-	        box.innerHTML='';
-	        box.style.display='none';
+	      if(isJobs){
+	        var target=$('cons-rec-grid');
+	        if(target&&pageContext()?.query===ctx.query)target.innerHTML=grid;
 	      }else{
 	        box.innerHTML='<h3>Need help with this?</h3><p>Book a Guidcy expert matched to your current search.</p>'+grid;
 	      }
 	    }catch(e){
 	      console.warn('Adaptive consultant recommendations failed:',e);
-	      box.innerHTML='';
-	      box.style.display='none';
+	      removeRecContainer(ctx.id);
 	    }finally{
 	      recInFlight[ctx.id]=false;
 	    }

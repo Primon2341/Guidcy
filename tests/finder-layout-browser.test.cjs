@@ -28,10 +28,13 @@ const server=http.createServer((req,res)=>{let file=path.join(root,new URL(req.u
  for(const width of [390,1280]){
   const ctx=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600});
   const requests=[];
-  await ctx.route('**/*',r=>{
+  let releaseJobs;
+  const jobsReady=new Promise(resolve=>{releaseJobs=resolve});
+  await ctx.route('**/*',async r=>{
    const u=r.request().url();
    if(u.includes('/assets/vendor/supabase.js'))return r.fulfill({contentType:'text/javascript',body:sdk});
-   if(u.includes('/api/jobs?')){requests.push('jobs');return r.fulfill({json:{jobs:[{title:'Fixture Developer',company:'Fixture Company',location:'India',url:'https://example.com/job'}]}})}
+   if(u.includes('/api/jobs?')){requests.push('jobs');await jobsReady;return r.fulfill({json:{jobs:[{title:'Fixture Developer',company:'Fixture Company',location:'India',url:'https://example.com/job'}]}})}
+   if(u.includes('/api/expert-match'))return r.fulfill({json:{matches:[{consultant:{id:'test-expert',name:'Fixture Expert'}}]}});
    if(u.includes('/api/smart-finder')){const body=r.request().postDataJSON();requests.push(body.mode);return r.fulfill({json:{summary:'Fixture profile recommendations',jobs:[],colleges:[]}})}
    if(!u.startsWith(origin)||u.includes('/api/'))return r.abort();return r.continue();
   });
@@ -44,12 +47,20 @@ const server=http.createServer((req,res)=>{let file=path.join(root,new URL(req.u
    await page.evaluate(()=>window.__nav=document.querySelector('#nav-right').firstElementChild);
    if(id==='jobs-main-area'){
     await page.locator('#job-q').fill('Developer');await page.locator('#job-search-btn').click();
+    if(width===390){
+     await page.evaluate(()=>window.GuidcyAdaptiveExperts.run());
+     assert.equal(await page.locator('#guidcy-adaptive-recs-jobs').count(),0,'early expert matches never create a second jobs panel');
+    }
+    releaseJobs();
     await page.getByText('Fixture Developer',{exact:true}).waitFor();
+    if(width===1280)await page.locator('#cons-rec-grid .guidcy-adaptive-grid').getByText('Fixture Expert').waitFor();
     assert.ok(await page.evaluate(()=>{window.guidcySavePageShell();return JSON.parse(sessionStorage.getItem('guidcy:refresh:v1'))[location.pathname+location.search].regions['jobs-main-area']?.html.includes('Fixture Developer')}),'completed jobs are cached even with aria-busy=false');
     for(let cycle=0;cycle<4;cycle++){
      await page.reload();await page.getByText('Fixture Developer',{exact:true}).waitFor();
      await page.waitForFunction(()=>!document.querySelector('#jobs-main-area').hasAttribute('inert'));
     }
+    assert.equal(await page.locator('#page-jobs').getByText('Need help landing this role?',{exact:true}).count(),1);
+    assert.equal(await page.locator('#page-jobs').getByText('Need help with this?',{exact:true}).count(),0);
     await page.evaluate(()=>window.__nav=document.querySelector('#nav-right').firstElementChild);
    }else{
     await page.locator('#sf-j-role').fill('Developer');await page.locator('#sf-j-skills').fill('JavaScript');
