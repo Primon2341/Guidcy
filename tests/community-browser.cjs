@@ -13,8 +13,8 @@ sdk=sdk.replaceAll('test-user',OWNER).replaceAll('expert-profile',EXPERT);
 function socialFixture(){
  const owner='11111111-1111-4111-8111-111111111111',expert='22222222-2222-4222-8222-222222222222',member='33333333-3333-4333-8333-333333333333';
  const makeID=n=>'aaaaaaaa-aaaa-4aaa-8aaa-'+String(n).padStart(12,'0');
- const people=[{id:owner,name:'Test User',headline:'Product Designer',professional_status:'open_to_work',professional_status_note:'Retired status fixture',public_contact_email:'private-fixture@example.com',website_url:'https://example.com/private',linkedin_url:'https://linkedin.com/in/private-fixture',company:'Guidcy',cover_path:owner+'/'+makeID(900)+'.webp',followers:0,following:0},{id:expert,name:'Test Expert',headline:'Career Coach',company:'Guidcy Technologies',consultant_id:'test-expert',expertise:['Career growth','Technology'],followers:0,following:0},{id:member,name:'Community Member',headline:'Software Engineer',company:'Example',college:'Test College',followers:0,following:0}];
- const tables=window.__social={community_posts:Array.from({length:15},(_,i)=>({id:makeID(i+1),author_id:i%2?member:expert,body:i===0?'A practical lesson from mentoring: ask better questions. <img src=x onerror=alert(1)>':'Community perspective '+(i+1),kind:'Insight',image_path:null,image_alt:'',created_at:new Date(Date.now()-i*3600000-1000).toISOString(),updated_at:new Date(Date.now()-i*3600000-1000).toISOString()})),saved_consultants:[],community_likes:[],community_saves:[],community_follows:[],community_comments:[],community_connections:[],community_skill_endorsements:[],profile_entries:[],profile_featured:[],community_organizations:[{id:makeID(901),kind:'company',name:'Guidcy',name_key:'guidcy',logo_url:'/assets/images/guidcy-mark.png',is_approved:true},{id:makeID(902),kind:'company',name:'Optical Research',name_key:'optical research',logo_url:'/assets/images/guidcy-mark.png',is_approved:true},{id:makeID(903),kind:'college',name:'IIT Roorkee',name_key:'iit roorkee',logo_url:'/assets/images/guidcy-mark.png',is_approved:true}]};
+ const people=[{id:owner,name:'Test User',headline:'Product Designer',professional_status:'open_to_work',professional_status_note:'Retired status fixture',public_contact_email:'private-fixture@example.com',website_url:'https://example.com/private',linkedin_url:'https://linkedin.com/in/private-fixture',company:'Guidcy',cover_path:owner+'/'+makeID(900)+'.webp',followers:0,following:0},{id:expert,name:'Test Expert',headline:'Career Coach',company:'Guidcy Technologies',college:'Test College',consultant_id:'test-expert',expertise:['Career growth','Technology'],followers:0,following:0},{id:member,name:'Community Member',headline:'Software Engineer',company:'Example',college:'Test College',followers:0,following:0}];
+ const tables=window.__social={community_posts:Array.from({length:15},(_,i)=>({id:makeID(i+1),author_id:i%2?member:expert,body:i===0?'A practical lesson from mentoring: ask better questions. <img src=x onerror=alert(1)>':'Community perspective '+(i+1),kind:'Insight',image_path:null,image_alt:'',created_at:new Date(Date.now()-i*3600000-1000).toISOString(),updated_at:new Date(Date.now()-i*3600000-1000).toISOString()})),saved_consultants:[],community_likes:[],community_saves:[],community_follows:[],community_comments:[],community_skill_endorsements:[],profile_entries:[],profile_featured:[],community_organizations:[{id:makeID(901),kind:'company',name:'Guidcy',name_key:'guidcy',logo_url:'/assets/images/guidcy-mark.png',is_approved:true},{id:makeID(902),kind:'company',name:'Optical Research',name_key:'optical research',logo_url:'/assets/images/guidcy-mark.png',is_approved:true},{id:makeID(903),kind:'college',name:'IIT Roorkee',name_key:'iit roorkee',logo_url:'/assets/images/guidcy-mark.png',is_approved:true}]};
  let sequence=20;window.__socialQueries=[];window.__authListeners=[];window.__uploads=[];window.__removedImages=[];
  const native=window.supabase.createClient;
  window.supabase.createClient=function(){const c=native();const oldFrom=c.from;c.auth.getSession=async()=>({data:{session:window.__guest?null:{user:{id:owner,email:'user@example.com',user_metadata:{full_name:'Test User',role:'user'}},access_token:'fixture'}}});c.auth.onAuthStateChange=fn=>{window.__authListeners.push(fn);return {data:{subscription:{unsubscribe(){}}}}};
@@ -47,13 +47,6 @@ function socialFixture(){
    if(window.__failProfile){window.__failProfile=false;return {data:null,error:{message:'Fixture profile failure'}};}
    Object.assign(people.find(p=>p.id===owner),args.p_data,{cover_path:args.p_data.cover});return {data:null,error:null};
   }
-  if(name==='community_connection'){
-   const edges=tables.community_connections,edge=edges.find(e=>[e.member_a,e.member_b].includes(owner)&&[e.member_a,e.member_b].includes(args.p_id));
-   if(args.p_action==='request'&&!edge)edges.push({id:makeID(sequence++),member_a:owner,member_b:args.p_id,requested_by:owner,status:'pending'});
-   if(args.p_action==='accept'&&edge&&edge.requested_by!==owner)edge.status='accepted';
-   if(args.p_action==='remove')tables.community_connections=edges.filter(e=>e!==edge);return {data:null,error:null};
-  }
-  if(name==='community_network')return {data:tables.community_connections.filter(e=>[e.member_a,e.member_b].includes(args.p_id)&&e.status===(args.p_requests?'pending':'accepted')&&(!args.p_before||e.id>args.p_before)).slice(0,21).map(e=>({...e,person:people.find(p=>p.id===(e.member_a===args.p_id?e.member_b:e.member_a))})),error:null};
   if(name==='community_endorse_skill'){
    tables.community_skill_endorsements=tables.community_skill_endorsements.filter(e=>!(e.profile_id===args.p_id&&e.skill===args.p_skill&&e.endorser_id===owner));
    if(args.p_endorsed)tables.community_skill_endorsements.push({profile_id:args.p_id,skill:args.p_skill,endorser_id:owner});return {data:null,error:null};
@@ -66,7 +59,7 @@ function socialFixture(){
   }
   if(name==='community_featureable_webinars')return {data:[],error:null};
   if(name==='community_featured')return {data:tables.profile_featured.filter(f=>f.profile_id===args.p_id).map(f=>{const e=tables.profile_entries.find(e=>e.id===f.entry_id),p=tables.community_posts.find(p=>p.id===f.post_id);return {...f,kind:e?.kind||'Post',title:e?.title||p?.body||'Featured resource'};}),error:null};
-  if(name==='community_profile'){await new Promise(r=>setTimeout(r,150));const p=people.find(p=>p.id===args.p_id),edges=tables.community_connections.filter(e=>[e.member_a,e.member_b].includes(args.p_id)),edge=edges.find(e=>[e.member_a,e.member_b].includes(owner));return {data:p?{...p,connections:edges.filter(e=>e.status==='accepted').length,connection_requests:args.p_id===owner?edges.filter(e=>e.status==='pending'&&e.requested_by!==owner).length:0,connection_status:!edge||args.p_id===owner?'none':edge.status==='accepted'?'connected':edge.requested_by===owner?'outgoing':'incoming',bio:p.bio||'A short professional introduction.',city:p.city||'Delhi',education:p.education??'M.Tech Polymer Science',cover_path:p.cover_path||null}:null,error:null};}
+  if(name==='community_profile'){await new Promise(r=>setTimeout(r,150));const p=people.find(p=>p.id===args.p_id);return {data:p?{...p,bio:p.bio||'A short professional introduction.',city:p.city||'Delhi',education:p.education??'M.Tech Polymer Science',cover_path:p.cover_path||null}:null,error:null};}
   if(name==='community_update_profile'){Object.assign(people.find(p=>p.id===owner),{name:args.p_name,headline:args.p_headline,bio:args.p_bio,cover_path:args.p_cover});return {data:null,error:null};}
   if(name==='community_people')return {data:people.filter(p=>args.p_ids?args.p_ids.includes(p.id):p.consultant_id).map(p=>({...p,followers:tables.community_follows.filter(f=>f.following_id===p.id).length,following:tables.community_follows.filter(f=>f.follower_id===p.id).length,is_following:tables.community_follows.some(f=>f.following_id===p.id&&f.follower_id===uid)})),error:null};
   if(name==='community_profile_activity'){const r=await c.rpc('community_feed',{p_mode:'latest',p_author:args.p_id,p_before:args.p_before,p_before_id:args.p_before_id,p_kind:args.p_kind});return {...r,data:r.data.slice(0,6)}}
@@ -94,7 +87,7 @@ let browser;
  await context.addInitScript(()=>{
   if(location.pathname.startsWith('/consultant/')||location.pathname==='/profile'){
    let uid='';try{uid=JSON.parse(localStorage.getItem('sb-lsthngfxehayeqyctkla-auth-token')||'null')?.user?.id||''}catch(_){}
-   if(!JSON.parse(sessionStorage.getItem('guidcy:refresh:v1')||'{}')[location.pathname+location.search]?.regions?.['profile-layout']?.profileVersion)sessionStorage.setItem('guidcy:refresh:v1',JSON.stringify({[location.pathname+location.search]:{at:Date.now(),uid,page:'profile',regions:{'profile-layout':{html:'<div class="profile-hero"><div class="profile-avatar">OLD CACHED PROFILE</div></div>',height:1000,at:Date.now()}}}}));
+   if(!JSON.parse(sessionStorage.getItem('guidcy:refresh:v1')||'{}')[location.pathname+location.search]?.regions?.['profile-layout']?.profileVersion)sessionStorage.setItem('guidcy:refresh:v1',JSON.stringify({[location.pathname+location.search]:{at:Date.now(),uid,page:'profile',regions:{'profile-layout':{profileVersion:1,profileTarget:location.pathname.startsWith('/consultant/')?'consultant:test-expert':'member:'+new URLSearchParams(location.search).get('member'),html:'<div class="profile-hero"><div class="profile-avatar">OLD CACHED PROFILE</div><button data-action="connection">Connect</button></div>',height:1000,at:Date.now()}}}}));
   }
   window.__profileWidths=[];
   function captureWidth(){const hero=document.querySelector('#page-profile.on .gnet-profile-header');if(hero&&hero.getBoundingClientRect().width)window.__profileWidths.push(hero.getBoundingClientRect().width);requestAnimationFrame(captureWidth)}requestAnimationFrame(captureWidth);
@@ -169,7 +162,7 @@ let browser;
  async function checkProfileReload(member=false){
   await page.waitForFunction(()=>!document.querySelector('#gnet-portfolio-loading')&&document.querySelector('#gnet-profile-posts')?.getAttribute('aria-busy')==='false');
   await page.evaluate(()=>window.guidcySavePageShell());
-  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('guidcy:refresh:v1'))[location.pathname+location.search].regions['profile-layout'].profileVersion),1);
+  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('guidcy:refresh:v1'))[location.pathname+location.search].regions['profile-layout'].profileVersion),2);
   let resume;const hold=new Promise(resolve=>resume=resolve);
   await context.route('**/assets/js/app.js',async route=>{await hold;await route.continue()});
   await page.reload({waitUntil:'commit'});
@@ -195,7 +188,19 @@ let browser;
  assert.equal(await page.locator('#gnet-profile-extras').evaluate(el=>el.open),true);assert.equal(await page.locator('#gnet-booking-options').evaluate(el=>el.open),true);await page.locator('.gnet-profile-actions [data-action=book]').click();assert.equal(await page.locator('#gnet-booking-options').evaluate(el=>el.open),true);assert.equal(await page.evaluate(()=>window.selDur),30);
  await page.waitForSelector('#gnet-profile-posts .gnet-post');assert.ok(await page.locator('#gnet-profile-posts .gnet-post').count()<=5);
  await page.locator('.gnet-profile-actions [data-action=share-profile]').scrollIntoViewIfNeeded();const beforeDialog=await page.evaluate(()=>window.scrollY);await page.locator('.gnet-profile-actions [data-action=share-profile]').click();await page.waitForFunction(()=>document.body.classList.contains('guidcy-modal-scroll-lock'));const lockedTop=await page.locator('.gnet-profile-header').evaluate(el=>el.getBoundingClientRect().top);await page.mouse.move(2,450);await page.mouse.wheel(0,500);await page.waitForTimeout(100);assert.equal(await page.locator('.gnet-profile-header').evaluate(el=>el.getBoundingClientRect().top),lockedTop);await page.keyboard.press('Escape');await page.waitForFunction(y=>!document.body.classList.contains('guidcy-modal-scroll-lock')&&Math.abs(window.scrollY-y)<2,beforeDialog);
- await page.locator('[data-action=connection]').click();await page.waitForFunction(()=>document.querySelector('[data-action=connection]')?.textContent==='Request sent');await page.locator('[data-action=connection]').click();await page.locator('#gnet-confirm-connection').click();await page.waitForFunction(()=>document.querySelector('[data-action=connection]')?.textContent==='Connect');
+ assert.equal(await page.locator('[data-action="connection"],[data-action="connections"],[data-network-tab="invitations"]').count(),0);
+ for(const width of [320,390,768]){
+  await page.setViewportSize({width,height:1000});
+  const lines=await page.locator('.gnet-profile-header [data-organization-name="guidcy technologies"]').evaluate(label=>{
+   const range=document.createRange();range.selectNodeContents(label);
+   return new Set(Array.from(range.getClientRects(),r=>r.top)).size;
+  });
+  const company=await page.locator('.gnet-organizations .guidcy-profile-work-company').boundingBox();
+  const college=await page.locator('.gnet-organizations .gnet-education').boundingBox();
+  assert.ok(college.y>=company.y+company.height,'Company and college have separate rows at '+width);
+  assert.equal(lines,1,'Company name fits on one line in the profile header at '+width);
+ }
+ await page.setViewportSize({width:1365,height:1000});
  await page.waitForSelector('[data-action=endorse]');await page.locator('[data-action=endorse]').first().click();await page.waitForSelector('[data-action=endorse][aria-pressed=true]');await page.locator('[data-action=endorse][aria-pressed=true]').click();await page.waitForFunction(()=>!document.querySelector('[data-action=endorse][aria-pressed=true]'));
  assert.equal(await page.locator('[data-action=message],[data-action=inbox]').count(),0,'community messaging is removed from profiles and the homepage');
  await page.waitForSelector('#guidcy-save-cons-btn');
@@ -228,7 +233,7 @@ let browser;
  await page.setViewportSize({width:1365,height:1000});await page.locator('#gnet-me .gnet-me-profile').click();await page.waitForSelector('#gnet-member');
  // Photo-only popups: no settings redirect, crop/update/delete, failure recovery, keyboard/mobile access.
  assert.equal(await page.locator('.gnet-cover-edit').count(),0);assert.doesNotMatch(await page.locator('.gnet-profile-photo-row').innerText(),/Edit photo/);
- assert.equal(await page.locator('.gnet-organizations .gnet-education').evaluate(el=>getComputedStyle(el).fontWeight),'700');assert.equal(await page.locator('.guidcy-profile-work-company').first().evaluate(el=>getComputedStyle(el).fontWeight),'700');
+ assert.equal(await page.locator('.guidcy-profile-work-company').first().evaluate(el=>getComputedStyle(el).fontWeight),'700');
  for(const kind of ['cover','avatar']){
   const url=page.url(),target=page.locator('[data-photo-kind="'+kind+'"]');await target.click();assert.match(await page.locator('#gnet-dialog h2').innerText(),kind==='cover'?/Cover photo/:/Profile photo/);assert.equal(await page.locator('#gnet-profile-form').count(),0);
   const chooser=page.waitForEvent('filechooser');await page.locator('#gnet-photo-update').click();await (await chooser).setFiles({name:'photo.png',mimeType:'image/png',buffer:fs.readFileSync(path.resolve(__dirname,'../favicon-192x192.png'))});await page.waitForSelector('#gnet-photo-canvas');await page.waitForFunction(()=>!document.querySelector('#gnet-photo-save').disabled);
@@ -246,7 +251,7 @@ let browser;
  // Professional portfolio: owner edits, public presentation, same posts and commerce entry points.
  await page.setViewportSize({width:1365,height:1000});await page.goto(origin+'/profile?member='+OWNER);await page.waitForSelector('#gnet-section-strength');
 
- await page.evaluate(({owner,expert})=>window.__social.community_connections.push({id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',member_a:owner,member_b:expert,requested_by:expert,status:'pending'}),{owner:OWNER,expert:EXPERT});await page.locator('[data-action=connections]').click();await page.locator('[data-network-tab=invitations]').click();await page.locator('[data-network-action=accept]').click();await page.waitForFunction(()=>document.querySelector('#gnet-connections-list')?.textContent.includes('No pending'));await page.locator('[data-network-tab=connections]').click();await page.waitForSelector('.gnet-network-row');await page.locator('#gnet-dialog [data-close]').click();assert.match(await page.locator('[data-action=connections]').innerText(),/1 connections/);
+ assert.equal(await page.locator('[data-action="connection"],[data-action="connections"],[data-network-tab="invitations"]').count(),0);
  await page.locator('[data-action=add-section]').click();await page.locator('#gnet-dialog [data-section=experience]').click();
  await page.locator('#gp-designation').fill('R&D Engineer');await page.locator('#gp-company_name').fill('Optical');await page.waitForSelector('#gp-company_name-organizations option',{state:'attached'});assert.equal(await page.locator('#gp-company_name-organizations option').first().getAttribute('value'),'Optical Research');await page.locator('#gp-company_name').fill('Optical Research');await page.locator('#gp-employment_type').fill('Full-time');await page.locator('#gp-start_date').fill('2022-06');await page.locator('[name=currently_working]').check();await page.locator('#gp-location').fill('Roorkee');await page.locator('#gp-description').fill('Developed optical fiber materials.');await page.locator('#gp-skills').fill('Polymer Science, Optical Fiber');await page.locator('.gnet-prof-form [type=submit]').click();await page.waitForSelector('#gnet-dialog',{state:'detached'});await page.waitForSelector('#gnet-section-experience');assert.match(await page.locator('#gnet-section-experience').innerText(),/R&D Engineer[\s\S]*Full-time[\s\S]*Present/);
  await page.waitForSelector('#gnet-section-experience [data-organization] img');
@@ -258,6 +263,7 @@ let browser;
   await page.locator('.gnet-prof-form [type=submit]').click();await page.waitForSelector('#gnet-dialog',{state:'detached'});await page.waitForSelector('#gnet-section-'+kind);
  }
  await page.waitForSelector('#gnet-section-education [data-organization] img');
+ assert.equal(await page.locator('.gnet-organizations .gnet-education').evaluate(el=>getComputedStyle(el).fontWeight),'700');
  for(const selector of ['.gnet-organizations a[data-organization="guidcy institute"]','.gnet-education a[data-organization-name="guidcy institute"]','#gnet-section-education a[data-organization-name="guidcy institute"]','#gnet-section-experience a[data-organization-name="guidcy technologies"]']){await page.waitForSelector(selector);assert.equal(await page.locator(selector).getAttribute('href'),'/consultant/test-expert');}
  for(const selector of ['#gnet-section-education a[data-organization-name="guidcy institute"]','#gnet-section-experience a[data-organization="guidcy technologies"]']){await page.locator(selector).click();await page.waitForFunction(()=>location.pathname==='/consultant/test-expert'&&document.querySelector('#page-profile.on .gnet-profile-header'));await page.evaluate(id=>window.guidcyNavigate('/profile?member='+id),OWNER);await page.waitForSelector('#gnet-section-education');}
 
@@ -313,5 +319,5 @@ let browser;
   await actual.screenshot({path:'/private/tmp/guidcy-community-public-mobile.png',fullPage:false});await live.close();
   console.log('Public Supabase smoke check passed: real experts, empty feed, missing post, existing booking profile, no obsolete homepage cache reads.');
  }
- console.log('Identity, connections, endorsements, modal scroll lock, cold/warm profile layout and community + professional profile checks passed: CRUD, skills, career/education/portfolio editors, featured items, activity tabs/pagination, followers, sharing, guest gates, single renderer, 320/390/1365px.');
+ console.log('Identity, follows, endorsements, modal scroll lock, cold/warm profile layout and community + professional profile checks passed: CRUD, skills, career/education/portfolio editors, featured items, activity tabs/pagination, followers, sharing, guest gates, single renderer, 320/390/1365px.');
 })().catch(async e=>{console.error(e);const page=browser?.contexts()[0]?.pages()[0];if(page){console.error(await page.evaluate(()=>({url:location.href,feed:document.querySelector('#gnet-feed')?.textContent.slice(0,200),queries:window.__socialQueries?.slice(-8)})));await page.screenshot({path:'/private/tmp/guidcy-community-failure.png'});}process.exitCode=1;}).finally(async()=>{await browser?.close();server.close();});

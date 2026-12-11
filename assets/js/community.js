@@ -231,11 +231,6 @@
   const ownProfile=()=>profilePerson?.id===state.user?.id;
   const tags=p=>[...new Set([...(p.skills||[]),...(p.expertise||[])])];
   const editButton=(section,label='Edit')=>ownProfile()?`<button class="gnet-text-link" data-action="profile-section" data-section="${section}">${label}</button>`:'';
-  function connectionButton(p){
-    if(p.id===state.user?.id)return '';
-    const status=p.connection_status||'none',label={none:'Connect',outgoing:'Request sent',incoming:'Accept connection',connected:'Connected'}[status];
-    return `<button class="gnet-button" data-action="connection" data-person="${esc(p.id)}" data-status="${esc(status)}">${label}</button>`;
-  }
   const organizationKey=name=>String(name||'').trim().replace(/\s+/g,' ').toLowerCase();
   const organizationSelect='id,kind,name,name_key,logo_url,is_approved';
   function organizationMark(name,kind,entry=false){return `<span class="${entry?'gnet-entry-mark':'gnet-org-mark'}" data-organization="${esc(organizationKey(name))}" data-organization-kind="${kind}" aria-hidden="true">${kind==='company'?'▤':'◇'}</span>`;}
@@ -285,9 +280,9 @@
   function profileHeader(p) {
     const own=p.id===state.user?.id,cover=coverURL(p);
     const organizations=`${p.company?`<div>${organizationMark(p.company,'company')}<strong class="guidcy-profile-work-company">${organizationName(p.company,'company')}</strong></div>`:''}${p.college?`<div>${organizationMark(p.college,'college')}<strong class="gnet-education">${organizationName(p.college,'college')}</strong></div>`:''}`;
-    return `<div class="gnet-cover${cover?' has-image':''}">${cover?`<img src="${esc(cover)}" alt="${esc(p.name)}’s cover" width="1200" height="300">`:''}<button class="gnet-profile-close" data-action="close-profile" aria-label="Close profile">×</button>${own?'<button class="gnet-cover-target" data-action="photo-options" data-photo-kind="cover" aria-label="Cover photo options"></button>':''}</div><div class="gnet-profile-info"><div class="gnet-profile-photo-row">${own?`<button class="gnet-photo-target" data-action="photo-options" data-photo-kind="avatar" aria-label="Profile photo options">${avatar(p)}</button>`:`${avatar(p)}`}</div><div class="gnet-profile-intro"><div class="gnet-profile-heading"><div class="gnet-name-line"><h1 class="profile-name">${esc(p.name)}</h1>${p.pronouns?`<span class="gnet-pronouns">${esc(p.pronouns)}</span>`:''}</div><p class="gnet-profile-headline">${esc(headline(p))}</p><div class="gnet-intro-meta">${p.city&&p.show_location!==false?`<span class="gnet-current-location">${esc(p.city)}</span>`:''}${p.website_public&&safeURL(p.website_url)?`<a class="gnet-text-link gnet-profile-website" href="${esc(safeURL(p.website_url))}" target="_blank" rel="noopener noreferrer">${icon('link')}<span>${esc(safeURL(p.website_url).replace(/^https?:\/\//,'').replace(/\/$/,''))}</span></a>`:''}</div></div>${organizations?`<div class="gnet-organizations">${organizations}</div>`:''}</div><div class="gnet-profile-count-line" data-follow-count="${esc(p.id)}">${followCounts(p)}</div><div class="gnet-profile-actions">${own?'<button class="gnet-button gnet-primary" data-action="edit-profile">Edit Profile</button><button class="gnet-button" data-action="add-section">Add Profile Section</button><button class="gnet-button" data-action="view-posts">View Posts</button>':`${follow(p)}${connectionButton(p)}${p.consultant_id?'<button class="gnet-button gnet-primary" data-action="book">Book Session</button>':''}`}<button class="gnet-button" data-action="share-profile">${icon('share')} Share</button></div></div>`;
+    return `<div class="gnet-cover${cover?' has-image':''}">${cover?`<img src="${esc(cover)}" alt="${esc(p.name)}’s cover" width="1200" height="300">`:''}<button class="gnet-profile-close" data-action="close-profile" aria-label="Close profile">×</button>${own?'<button class="gnet-cover-target" data-action="photo-options" data-photo-kind="cover" aria-label="Cover photo options"></button>':''}</div><div class="gnet-profile-info"><div class="gnet-profile-photo-row">${own?`<button class="gnet-photo-target" data-action="photo-options" data-photo-kind="avatar" aria-label="Profile photo options">${avatar(p)}</button>`:`${avatar(p)}`}</div><div class="gnet-profile-intro"><div class="gnet-profile-heading"><div class="gnet-name-line"><h1 class="profile-name">${esc(p.name)}</h1>${p.pronouns?`<span class="gnet-pronouns">${esc(p.pronouns)}</span>`:''}</div><p class="gnet-profile-headline">${esc(headline(p))}</p><div class="gnet-intro-meta">${p.city&&p.show_location!==false?`<span class="gnet-current-location">${esc(p.city)}</span>`:''}${p.website_public&&safeURL(p.website_url)?`<a class="gnet-text-link gnet-profile-website" href="${esc(safeURL(p.website_url))}" target="_blank" rel="noopener noreferrer">${icon('link')}<span>${esc(safeURL(p.website_url).replace(/^https?:\/\//,'').replace(/\/$/,''))}</span></a>`:''}</div></div>${organizations?`<div class="gnet-organizations">${organizations}</div>`:''}</div><div class="gnet-profile-count-line" data-follow-count="${esc(p.id)}">${followCounts(p)}</div><div class="gnet-profile-actions">${own?'<button class="gnet-button gnet-primary" data-action="edit-profile">Edit Profile</button><button class="gnet-button" data-action="add-section">Add Profile Section</button><button class="gnet-button" data-action="view-posts">View Posts</button>':`${follow(p)}${p.consultant_id?'<button class="gnet-button gnet-primary" data-action="book">Book Session</button>':''}`}<button class="gnet-button" data-action="share-profile">${icon('share')} Share</button></div></div>`;
   }
-  function followCounts(p){return `<button data-action="profile-network" data-person="${esc(p.id)}" data-direction="followers"><b>${Number(p.followers||0)}</b> followers</button><span>·</span><button data-action="profile-network" data-person="${esc(p.id)}" data-direction="following"><b>${Number(p.following||0)}</b> following</button><span>·</span><button data-action="connections" data-person="${esc(p.id)}"><b>${Number(p.connections||0)}</b> connections</button>${p.id===state.user?.id&&p.connection_requests?`<button data-action="connections" data-person="${esc(p.id)}" data-requests="true">${Number(p.connection_requests)} invitations</button>`:''}`;}
+  function followCounts(p){return `<button data-action="profile-network" data-person="${esc(p.id)}" data-direction="followers"><b>${Number(p.followers||0)}</b> followers</button><span>·</span><button data-action="profile-network" data-person="${esc(p.id)}" data-direction="following"><b>${Number(p.following||0)}</b> following</button>`;}
   function section(id,title,body,action='') {return `<section id="gnet-section-${id}" class="gnet-card gnet-prof-section"><header><h2>${title}</h2>${action}</header>${body}</section>`;}
   function longText(text){return `<div class="gnet-long-text${text.length>400?' is-collapsed':''}">${esc(text)}</div>${text.length>400?'<button class="gnet-text-link" data-action="expand-about" aria-expanded="false">See more</button>':''}`;}
   function dateRank(value){const s=String(value||'');const local=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);return local?`${local[3]}-${local[2].padStart(2,'0')}-${local[1].padStart(2,'0')}`:s;}
@@ -523,38 +518,6 @@
     profilePerson=p;
     const hero=document.querySelector('.gnet-profile-header');if(hero){hero.innerHTML=profileHeader(p);window.guidcyRefreshSavedConsultant?.();}
   }
-  async function connect(button){
-    if(!requireUser())return;
-    const id=button.dataset.person,status=button.dataset.status;
-    const action=status==='none'?'request':status==='incoming'?'accept':'remove';
-    const save=async()=>{await result(client().rpc('community_connection',{p_id:id,p_action:action}));await refreshIdentity(id);};
-    if(action==='remove'){
-      const d=dialog(status==='connected'?'Remove connection?':'Cancel invitation?',`<p>${status==='connected'?'You can still follow this person and book their available sessions.':'This person will no longer have a pending invitation from you.'}</p><p class="gnet-form-error" role="alert"></p><div class="gnet-dialog-actions"><button class="gnet-button" data-close>Keep</button><button class="gnet-button gnet-danger" id="gnet-confirm-connection">${status==='connected'?'Remove connection':'Cancel invitation'}</button></div>`);
-      d.querySelector('#gnet-confirm-connection').onclick=async e=>{e.target.disabled=true;try{await save();d.close();}catch(_){d.querySelector('.gnet-form-error').textContent='Could not update this connection. Please try again.';e.target.disabled=false;}};
-    }else{button.disabled=true;try{await save();notice(action==='request'?'Connection invitation sent.':'Connection accepted.');}catch(_){notice('Could not update this connection. Please try again.');}finally{button.disabled=false;}}
-  }
-  function connections(id,requests=false){
-    if(requests&&!requireUser())return;
-    const mine=id===state.user?.id;
-    const d=dialog('Connections',`${mine?'<div class="gnet-activity-tabs"><button class="gnet-button" data-network-tab="connections">Connections</button><button class="gnet-button" data-network-tab="invitations">Invitations</button></div>':''}<div id="gnet-connections-list"></div><p class="gnet-form-error" role="alert"></p><button class="gnet-button" id="gnet-network-more" hidden>Load more</button>`);
-    let cursor=null,busy=false;
-    const list=d.querySelector('#gnet-connections-list'),more=d.querySelector('#gnet-network-more'),error=d.querySelector('.gnet-form-error');
-    async function load(reset=false){
-      if(busy)return;busy=true;more.disabled=true;error.textContent='';if(reset){cursor=null;list.innerHTML='<p role="status">Loading network…</p>';}
-      d.querySelectorAll('[data-network-tab]').forEach(b=>{b.disabled=true;b.setAttribute('aria-pressed',String((b.dataset.networkTab==='invitations')===requests));});
-      try{
-        const rows=await result(client().rpc('community_network',{p_id:id,p_requests:requests,p_before:cursor}));if(!d.isConnected)return;
-        if(reset)list.replaceChildren();
-        rows.slice(0,20).forEach(edge=>{const p=edge.person;state.people.set(p.id,p);list.insertAdjacentHTML('beforeend',`<div class="gnet-network-row">${identity(p)}${mine?`${requests&&edge.requested_by!==state.user.id?`<button class="gnet-button" data-network-person="${esc(p.id)}" data-network-action="accept">Accept</button>`:''}<button class="gnet-text-link" data-network-person="${esc(p.id)}" data-network-action="remove">${requests?(edge.requested_by===state.user.id?'Cancel':'Decline'):'Remove'}</button>`:''}</div>`);});
-        cursor=rows.slice(0,20).at(-1)?.id||cursor;more.hidden=rows.length<=20;
-        if(!list.children.length)list.innerHTML=`<p class="gnet-muted">${requests?'No pending invitations.':'No connections yet.'}</p>`;
-      }catch(_){error.textContent='Could not load connections. Try again.';more.hidden=false;}finally{busy=false;more.disabled=false;d.querySelectorAll('[data-network-tab]').forEach(b=>b.disabled=false);}
-    }
-    d.querySelectorAll('[data-network-tab]').forEach(b=>b.onclick=()=>{requests=b.dataset.networkTab==='invitations';load(true);});
-    more.onclick=()=>load(!cursor);
-    list.onclick=async e=>{const b=e.target.closest('[data-network-action]');if(!b||busy)return;b.disabled=true;try{await result(client().rpc('community_connection',{p_id:b.dataset.networkPerson,p_action:b.dataset.networkAction}));await refreshIdentity(id);await load(true);}catch(_){error.textContent='Could not update this connection. Please try again.';b.disabled=false;}};
-    load(true);
-  }
   async function loadEndorsements(p){
     const section=$('gnet-section-skills');if(!section)return;
     try{
@@ -668,8 +631,6 @@
     if(action==='book')openBooking();
     if(action==='photo-options')photoOptions(b.dataset.photoKind);
     if(action==='edit-profile')editProfile();
-    if(action==='connection')connect(b);
-    if(action==='connections')connections(b.dataset.person,b.dataset.requests==='true');
     if(action==='endorse')endorse(b);
     if(action==='retry-endorsements'&&profilePerson)loadEndorsements(profilePerson);
     if(action==='add-section'&&ownProfile())addSection();

@@ -6,6 +6,7 @@
  var pathTabs={"/dashboard/webinars":"my-webinars","/dashboard/my-webinars":"my-webinars","/dashboard/payments":"payments","/dashboard/history":"history","/dashboard/profile":"settings","/dashboard/settings":"settings","/dashboard/upcoming":"upcoming","/dashboard/saved":"saved","/dashboard/marketplace":"marketplace","/consultant-dashboard/webinars":"my-webinars","/consultant-dashboard/my-webinars":"my-webinars","/consultant-dashboard/profile":"settings","/consultant-dashboard/settings":"settings","/consultant-dashboard/earnings":"earnings","/consultant-dashboard/history":"webinar-history","/consultant-dashboard/schedule":"schedule","/consultant-dashboard/requests":"requests","/consultant-dashboard/marketplace":"marketplace","/admin-dashboard/webinars":"webinars","/admin-dashboard/users":"users","/admin-dashboard/payments":"payments","/admin-dashboard/bookings":"bookings","/admin-dashboard/analytics":"overview","/admin-dashboard/marketplace":"marketplace","/admin-dashboard/webinar-registrations":"webinar-registrations"};
  window.guidcyDashboardPathTab=function(path){return pathTabs[String(path||'').replace(/\/$/,'')]||''};
  var KEY='guidcy:refresh:v1',TTL=10*60*1000,LIMIT=900000;
+ var profileVersion=2;
  var regions=['adash-main','cdash-main','udash-main','browse-grid','cats-full-grid','cons-rec-grid','gnet-me','gnet-compose-avatar','gnet-experts','gnet-feed','profile-layout','wbn-regs-list','gmkt-grid','gc-list','jobs-main-area','sf-results','opp-results'];
  var controls=['job-q','job-loc','job-source','job-salary','job-exp','job-filter-loc','job-sector','gmkt-search','gmkt-cat','gmkt-price','gmkt-sort'];
  var identity=['udash-name','cdash-name','udash-av','cdash-av','adash-av'];
@@ -119,7 +120,7 @@
      var saved=previous&&previous.regions[key];
      if(saved&&Date.now()-(saved.at||previous.at)<=TTL)entry.regions[key]=Object.assign({},saved,{html:expandImages(saved.html,previous.images),at:saved.at||previous.at});
     }else if(el.firstChild&&!el.classList.contains('guidcy-panel-skeleton')){
-     entry.regions[key]={html:cleanHtml(el),height:el.getBoundingClientRect().height,at:Date.now(),profileTarget:key==='profile-layout'?el.dataset.profileTarget:undefined,profileVersion:key==='profile-layout'?1:undefined};
+     entry.regions[key]={html:cleanHtml(el),height:el.getBoundingClientRect().height,at:Date.now(),profileTarget:key==='profile-layout'?el.dataset.profileTarget:undefined,profileVersion:key==='profile-layout'?profileVersion:undefined};
     }
    });
    // Repeated inline author photos otherwise exceed the bounded cache in a short feed.
@@ -158,7 +159,7 @@
    if(regions.indexOf(key)<0)return;
    var el=document.getElementById(key),saved=entry.regions[key];
    if(!el||!page.contains(el)||Date.now()-(saved.at||entry.at)>TTL)return;
-   if(key==='profile-layout'&&(!saved.profileTarget||saved.profileVersion!==1))return;
+   if(key==='profile-layout'&&(!saved.profileTarget||saved.profileVersion!==profileVersion))return;
    el.innerHTML=expandImages(saved.html,entry.images);
    if(key==='profile-layout'){
     el.dataset.profileTarget=saved.profileTarget;

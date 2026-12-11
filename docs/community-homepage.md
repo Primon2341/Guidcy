@@ -39,7 +39,7 @@ The broader existing `browser-flow.test.cjs` passes its payment transition, refr
 
 The professional profile is now the sole public profile renderer. `openProfile` creates the new loading shell and retains the original booking DOM. It calls `GuidcyCommunity.mountProfile` directly. The old header/about/credentials markup, three delayed education renderers, the old experience renderer, and the old profile-link injector were removed; there is no old-profile-first transition or subtree observer doing a later redesign. The existing LinkedIn/portfolio link appears under More.
 
-The header contains a cover, overlapping photo, professional headline, company/location/education, clickable followers/following, owner or visitor actions, and profile sharing. Member links retain `/profile?member=<existing profile UUID>` and consultants retain `/consultant/<existing consultant ID>`, so existing URLs and routing continue working. Sharing supports Copy Link, WhatsApp, LinkedIn, X and native sharing. Connection and view counts are omitted because the platform does not track them.
+The header contains a cover, overlapping photo, professional headline, company/location/education, clickable followers/following, owner or visitor actions, and profile sharing. Member links retain `/profile?member=<existing profile UUID>` and consultants retain `/consultant/<existing consultant ID>`, so existing URLs and routing continue working. Sharing supports Copy Link, WhatsApp, LinkedIn, X and native sharing.
 
 About supports 2,000 characters and See more. Company history reuses `profiles.company_experience` and `consultants.company_experience`; the new editor preserves older fields, saves employment/location/skills, and displays roles chronologically. Concurrent experience edits reject stale saves. The existing dashboard editor preserves the new metadata when saving its fields. Skills update the existing consultant `tags` used by discovery/search and an added skills array for ordinary members.
 
@@ -83,7 +83,7 @@ Profiles no longer participate in the legacy HTML replay cache or generic panel 
 
 `20261007010000_professional_network.sql` adds optional pronouns, public website/email and professional status to existing profiles; it reuses the existing LinkedIn field and existing headline updates. Contact details are opt-in and independent of private account email. Offering services does not approve a consultant or enable booking.
 
-Connections use one ordered pair of existing profile IDs. Only the invitee can accept; either participant can cancel/decline/remove. Pending requests are private; accepted connection counts/lists are public. The list uses 20-row keyset pagination. Skill endorsements require a real listed skill, reject self-endorsement and have a unique profile/skill/endorser key. All writes use authenticated RPCs; tables enforce foreign keys, checks, indexes and RLS. No engagement or connections are seeded. `tests/professional-network-rls.sql` verifies permissions and atomic identity updates in a rolled-back transaction.
+Profiles offer Follow. The connections and invitations feature is retired. Skill endorsements require a real listed skill, reject self-endorsement and have a unique profile/skill/endorser key. All writes use authenticated RPCs; tables enforce foreign keys, checks, indexes and RLS. No engagement is seeded. `tests/professional-network-rls.sql` verifies permissions and atomic identity updates in a rolled-back transaction.
 
 ## Photo popups (2026-10-07)
 
