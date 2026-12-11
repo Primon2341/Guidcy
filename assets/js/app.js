@@ -19432,7 +19432,11 @@ var oldUD=window.swUD,oldCD=window.swCD,oldAD=window.swAD;if(oldUD?.__guidcyPers
   window.guidcyUniversalSearchOpen=function(kind,key,payloadText){
     var payload=dec(payloadText),q=clean(payload.query||($('gnet-site-search')&&$('gnet-site-search').value)),cat=clean($('cat-select')&&$('cat-select').value);
     if(homeSearch.hide)homeSearch.hide();
-    if(kind==='post'){window.guidcyNavigate('/?post='+encodeURIComponent(key));return}
+    if(kind==='post'){
+      window.guidcyNavigate('/?post='+encodeURIComponent(key));
+      window.GuidcyCommunity?.mount();
+      return;
+    }
     if(kind==='article'){window.guidcyNavigate('/blog/'+encodeURIComponent(key));return}
     if(kind==='page'||kind==='destination'){window.guidcyUniversalSearchRoute(key,q);return}
     if(kind==='consultant'){
@@ -19467,8 +19471,13 @@ var oldUD=window.swUD,oldCD=window.swCD,oldAD=window.swAD;if(oldUD?.__guidcyPers
   }
   function renderRows(rows){
     var box=$('gnet-site-results');if(!box)return;
+    var focused=box.contains(document.activeElement)?document.activeElement.dataset.guidcySearchPayload:null;
     box.innerHTML=(rows||[]).map(function(r){return row(r.kind,r.key,r)}).join('');
     box.hidden=!rows.length;$('gnet-site-search')?.setAttribute('aria-expanded',String(!!rows.length));
+    if(focused){
+      var buttons=Array.from(box.querySelectorAll('button'));
+      (buttons.find(function(b){return b.dataset.guidcySearchPayload===focused})||buttons[0])?.focus({preventScroll:true});
+    }
   }
   function destinationRows(q,cat){
     var rows=[];
@@ -19549,7 +19558,16 @@ var oldUD=window.swUD,oldCD=window.swCD,oldAD=window.swAD;if(oldUD?.__guidcyPers
     form.addEventListener('submit',function(e){e.preventDefault();homeSearch.submit()});
     input.addEventListener('input',homeSearch.input);
     input.addEventListener('focus',homeSearch.render);
-    input.addEventListener('keydown',function(e){if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();box.querySelector('button')?.focus()}});
+    var field=input.closest('.gnet-site-search-field'),openOnPress=false;
+    // Pointer focus can open suggestions before the click arrives.
+    field.addEventListener('pointerdown',function(){openOnPress=!box.hidden});
+    field.addEventListener('click',function(e){
+      if(e.target.closest('button,label'))return;
+      var close=e.detail?openOnPress:!box.hidden;
+      input.focus();
+      if(close)homeSearch.hide();else if(box.hidden)homeSearch.render();
+    });
+    input.addEventListener('keydown',function(e){if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();if(box.hidden)homeSearch.render();box.querySelector('button')?.focus()}});
     form.addEventListener('keydown',function(e){
       if(e.key==='Escape'){e.preventDefault();homeSearch.hide();input.focus();homeSearch.hide()}
       var rows=Array.from(box.querySelectorAll('button')),i=rows.indexOf(document.activeElement);

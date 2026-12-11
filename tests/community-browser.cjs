@@ -82,7 +82,7 @@ let browser;
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
  browser=await chromium.launch({headless:true,executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
- const context=await browser.newContext({viewport:{width:1365,height:1000}});
+ const context=await browser.newContext({viewport:{width:1365,height:1000},hasTouch:true});
  await context.route('**/*',route=>{const url=route.request().url();if(url.includes('/assets/vendor/supabase.js'))return route.fulfill({contentType:'text/javascript',body:fixture});return url.startsWith(origin)?route.continue():route.abort();});
  await context.addInitScript(()=>{
   if(location.pathname.startsWith('/consultant/')||location.pathname==='/profile'){
@@ -122,7 +122,26 @@ let browser;
  await page.evaluate(()=>{window.__holdFeed=false;window.__releaseFeed();});
  await page.waitForFunction(()=>document.querySelector('#gnet-feed').getAttribute('aria-busy')==='false');
  // Universal search stays separate from the consultant-only search and supports keyboard navigation.
- await page.locator('#gnet-site-search').focus();await page.waitForSelector('#gnet-site-results button');assert.match(await page.locator('#gnet-site-results').innerText(),/Marketplace Notes[\s\S]*Webinars[\s\S]*Find Jobs/);
+ const searchInput=page.locator('#gnet-site-search'),suggestions=page.locator('#gnet-site-results');
+ for(const width of [390,1365]){
+  await page.setViewportSize({width,height:900});
+  for(const open of [true,false,true]){
+   if(width===390)await searchInput.tap();else await searchInput.click();
+   assert.equal(await suggestions.isVisible(),open);
+   assert.equal(await searchInput.getAttribute('aria-expanded'),String(open));
+  }
+  await page.locator('.gnet-site-search-field > svg').click();
+  assert.equal(await suggestions.isVisible(),false);
+  await searchInput.press('Tab');
+ }
+ await searchInput.focus();await page.waitForSelector('#gnet-site-results button');assert.match(await suggestions.innerText(),/Marketplace Notes[\s\S]*Webinars[\s\S]*Find Jobs/);
+ await searchInput.fill('privacy');await searchInput.click();
+ await page.waitForTimeout(300);
+ assert.equal(await suggestions.isVisible(),false,'pending search must not reopen a closed dropdown');
+ assert.equal(await searchInput.inputValue(),'privacy');
+ await searchInput.press('ArrowDown');assert.equal(await suggestions.locator('button').first().evaluate(b=>b===document.activeElement),true);
+ await page.keyboard.press('Escape');
+ await searchInput.click();
  await page.locator('#gnet-site-search').fill('privacy');await page.waitForFunction(()=>document.querySelector('#gnet-site-results')?.textContent.includes('Privacy Policy'));
  await page.locator('#gnet-site-search').press('ArrowDown');await page.keyboard.press('Enter');await page.waitForSelector('#page-privacy.on');
  await page.evaluate(()=>window.guidcyNavigate('/'));await page.waitForSelector('.gnet-post');
