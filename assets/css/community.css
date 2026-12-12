@@ -220,3 +220,5 @@
 #gnet-me:has(>[role=status]),.gnet-profile-page .gnet-profile-header[aria-busy=true]{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 
 .gnet-post-body,.gnet-post-image{touch-action:manipulation}
+
+.gnet-comment-form textarea,.gnet-comment-form button{border-radius:999px}
