@@ -54,7 +54,7 @@ const server=http.createServer((req,res)=>{let file=path.join(root,new URL(req.u
     releaseJobs();
     await page.getByText('Fixture Developer',{exact:true}).waitFor();
     if(width===1280)await page.locator('#cons-rec-grid .guidcy-adaptive-grid').getByText('Fixture Expert').waitFor();
-    assert.ok(await page.evaluate(()=>{window.guidcySavePageShell();return JSON.parse(sessionStorage.getItem('guidcy:refresh:v1'))[location.pathname+location.search].regions['jobs-main-area']?.html.includes('Fixture Developer')}),'completed jobs are cached even with aria-busy=false');
+    assert.ok(await page.evaluate(()=>{window.guidcySavePageShell();return JSON.parse(sessionStorage.getItem('guidcy:refresh:v2'))[location.pathname+location.search].regions['jobs-main-area']?.html.includes('Fixture Developer')}),'completed jobs are cached even with aria-busy=false');
     for(let cycle=0;cycle<4;cycle++){
      await page.reload();await page.getByText('Fixture Developer',{exact:true}).waitFor();
      await page.waitForFunction(()=>!document.querySelector('#jobs-main-area').hasAttribute('inert'));

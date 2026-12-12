@@ -58,7 +58,7 @@ const server=http.createServer((req,res)=>{let file=path.join(root,new URL(req.u
     window.__loadingSamples=[];
     function sample(){
       const p=document.querySelector('#cdash-main.guidcy-panel-skeleton'),h=p?.querySelector('.dash-title');
-      if(h){const css=getComputedStyle(p,'::after'),rect=h.getBoundingClientRect();window.__loadingSamples.push({position:css.position,top:css.top,height:rect.height,text:h.textContent,visible:getComputedStyle(h).visibility})}
+      if(h){const css=getComputedStyle(p,'::after'),rect=h.getBoundingClientRect();window.__loadingSamples.push({content:css.content,height:rect.height,text:h.textContent,visible:getComputedStyle(h).visibility})}
       if(performance.now()<5000)requestAnimationFrame(sample);
     }requestAnimationFrame(sample);
   });
@@ -70,7 +70,7 @@ const server=http.createServer((req,res)=>{let file=path.join(root,new URL(req.u
     const samples=await page.evaluate(()=>window.__loadingSamples);
     if(cycle===0)assert.ok(samples.length,'cold load sampled the real loading heading');
     assert.ok(await page.evaluate(()=>window.__guidcyBookingReadCount<35),'slow loading does not restart queries indefinitely');
-    assert.ok(samples.every(s=>s.position==='static'&&s.top==='auto'&&s.height>25&&s.visible==='visible'),'skeleton remains below the heading in normal flow');
+    assert.ok(samples.every(s=>s.content==='none'&&s.height>25&&s.visible==='visible'),'loading keeps the heading visible without drawing a rectangle');
     assert.equal(new URL(page.url()).search,'?tab=my-bookings');
   }
   if(width<600){await page.locator('#nav-right #guidcy-dashboard-btn').click();await page.waitForFunction(()=>document.querySelector('#page-cons-dash .dash-side')?.classList.contains('on'))}

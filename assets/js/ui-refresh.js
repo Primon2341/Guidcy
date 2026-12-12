@@ -1,5 +1,4 @@
-/* Hold existing regions during revalidation. Empty regions alone get a static
- * skeleton. No timeout clears content and no animation accompanies a swap. */
+/* Hold existing content during revalidation and show loading text on first load. */
 (function () {
   'use strict';
 
@@ -93,8 +92,6 @@
             // Preserve focused controls and mounted descendants for identical data.
             if(previous!==html)native.set.call(target, value);
             window.guidcyFinishPanelRefresh(target);
-            /* An empty panel keeps its placeholder, but drawn as a quiet skeleton
-               rather than a bare "Loading..." line; the real markup clears it. */
             target.classList.toggle('guidcy-panel-skeleton', skeleton);
             if (skeleton) target.setAttribute('aria-busy', 'true'); else target.removeAttribute('aria-busy');
             if (skeleton) return;

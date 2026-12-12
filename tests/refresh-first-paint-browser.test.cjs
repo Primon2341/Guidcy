@@ -2,8 +2,8 @@
  *
  * Every route lives in index.html with page-home marked "on", so a refresh used
  * to paint Home and swap to the real page only after app.js (~2MB) had run. The
- * head bootstrap now shows the requested page's static shell (or a skeleton for
- * JS-built pages) and the cached signed-in header before any script executes.
+ * head bootstrap now shows the requested page shell and cached signed-in header
+ * before the application bundle executes.
  * This holds app.js back for a moment and looks at that window, then checks the
  * bootstrap hands over cleanly once the app renders.
  *
@@ -105,13 +105,13 @@ const shots = process.env.SHOT_DIR || '';
  boot: document.documentElement.getAttribute('data-guidcy-boot'),
  bootStyle: [...document.head.querySelectorAll('style')].some(s => /data-guidcy-boot/.test(s.textContent)),
  on: [...document.querySelectorAll('.page.on,.page.active')].map(e => e.id),
- skeleton: getComputedStyle(document.getElementById('guidcy-boot-skeleton')).display,
+ skeleton: !!document.getElementById('guidcy-boot-skeleton'),
  nav: document.getElementById('nav-right').innerText.replace(/\s+/g, ' ').trim(),
  path: location.pathname,
  }));
  }
 
- /* ── Logged out: static pages show their own shell, JS-built pages a skeleton ── */
+ /* ── Logged out: the requested page shell is visible during loading ── */
  {
  const { page, errors, setHold } = await makeContext(false);
  setHold(true);
@@ -129,7 +129,7 @@ const shots = process.env.SHOT_DIR || '';
  assert.deepEqual(fp.shown, ['page-marketplace']);
  assert.equal(fp.skeleton, false, 'Marketplace shows its real shell from first paint');
  done = await settled(page, 'marketplace');
- assert.equal(done.skeleton, 'none');
+ assert.equal(done.skeleton, false);
  assert.ok(done.on.includes('page-marketplace'), JSON.stringify(done));
 
  /* A signed-out visitor refreshing a dashboard lands on login without ever seeing Home. */

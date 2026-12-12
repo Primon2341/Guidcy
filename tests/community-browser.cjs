@@ -14,7 +14,7 @@ function socialFixture(){
  const owner='11111111-1111-4111-8111-111111111111',expert='22222222-2222-4222-8222-222222222222',member='33333333-3333-4333-8333-333333333333';
  const makeID=n=>'aaaaaaaa-aaaa-4aaa-8aaa-'+String(n).padStart(12,'0');
  const people=[{id:owner,name:'Test User',headline:'Product Designer',professional_status:'open_to_work',professional_status_note:'Retired status fixture',public_contact_email:'private-fixture@example.com',website_url:'https://example.com/private',linkedin_url:'https://linkedin.com/in/private-fixture',company:'Guidcy',cover_path:owner+'/'+makeID(900)+'.webp',followers:0,following:0},{id:expert,name:'Test Expert',headline:'Career Coach',company:'Guidcy Technologies',college:'Test College',consultant_id:'test-expert',expertise:['Career growth','Technology'],followers:0,following:0},{id:member,name:'Community Member',headline:'Software Engineer',company:'Example',college:'Test College',followers:0,following:0}];
- const tables=window.__social={community_posts:Array.from({length:15},(_,i)=>({id:makeID(i+1),author_id:i%2?member:expert,body:i===0?'A practical lesson from mentoring: ask better questions. <img src=x onerror=alert(1)>':'Community perspective '+(i+1),kind:'Insight',image_path:null,image_alt:'',created_at:new Date(Date.now()-i*3600000-1000).toISOString(),updated_at:new Date(Date.now()-i*3600000-1000).toISOString()})),saved_consultants:[],community_likes:[],community_saves:[],community_follows:[],community_comments:[],community_skill_endorsements:[],profile_entries:[],profile_featured:[],community_organizations:[{id:makeID(901),kind:'company',name:'Guidcy',name_key:'guidcy',logo_url:'/assets/images/guidcy-mark.png',is_approved:true},{id:makeID(902),kind:'company',name:'Optical Research',name_key:'optical research',logo_url:'/assets/images/guidcy-mark.png',is_approved:true},{id:makeID(903),kind:'college',name:'IIT Roorkee',name_key:'iit roorkee',logo_url:'/assets/images/guidcy-mark.png',is_approved:true}]};
+ const tables=window.__social={community_posts:Array.from({length:15},(_,i)=>({id:makeID(i+1),author_id:i%2?member:expert,body:i===0?'A practical lesson from mentoring: ask better questions. <img src=x onerror=alert(1)>':'Community perspective '+(i+1),kind:'Insight',image_path:null,image_alt:'',created_at:new Date(Date.now()-i*3600000-1000).toISOString(),updated_at:new Date(Date.now()-i*3600000-1000).toISOString()})),saved_consultants:[],community_likes:[],community_saves:[],community_follows:[],community_comments:[],profile_entries:[],profile_featured:[],community_organizations:[{id:makeID(901),kind:'company',name:'Guidcy',name_key:'guidcy',logo_url:'/assets/images/guidcy-mark.png',is_approved:true},{id:makeID(902),kind:'company',name:'Optical Research',name_key:'optical research',logo_url:'/assets/images/guidcy-mark.png',is_approved:true},{id:makeID(903),kind:'college',name:'IIT Roorkee',name_key:'iit roorkee',logo_url:'/assets/images/guidcy-mark.png',is_approved:true}]};
  let sequence=20;window.__socialQueries=[];window.__authListeners=[];window.__uploads=[];window.__removedImages=[];
  const native=window.supabase.createClient;
  window.supabase.createClient=function(){const c=native();const oldFrom=c.from;c.auth.getSession=async()=>({data:{session:window.__guest?null:{user:{id:owner,email:'user@example.com',user_metadata:{full_name:'Test User',role:'user'}},access_token:'fixture'}}});c.auth.onAuthStateChange=fn=>{window.__authListeners.push(fn);return {data:{subscription:{unsubscribe(){}}}}};
@@ -47,15 +47,10 @@ function socialFixture(){
    if(window.__failProfile){window.__failProfile=false;return {data:null,error:{message:'Fixture profile failure'}};}
    Object.assign(people.find(p=>p.id===owner),args.p_data,{cover_path:args.p_data.cover});return {data:null,error:null};
   }
-  if(name==='community_endorse_skill'){
-   tables.community_skill_endorsements=tables.community_skill_endorsements.filter(e=>!(e.profile_id===args.p_id&&e.skill===args.p_skill&&e.endorser_id===owner));
-   if(args.p_endorsed)tables.community_skill_endorsements.push({profile_id:args.p_id,skill:args.p_skill,endorser_id:owner});return {data:null,error:null};
-  }
-  if(name==='community_skill_endorsements')return {data:[...new Set(tables.community_skill_endorsements.filter(e=>e.profile_id===args.p_id).map(e=>e.skill))].map(skill=>({skill,endorsements:tables.community_skill_endorsements.filter(e=>e.profile_id===args.p_id&&e.skill===skill).length,endorsed:tables.community_skill_endorsements.some(e=>e.profile_id===args.p_id&&e.skill===skill&&e.endorser_id===owner)})),error:null};
   if(name==='community_update_professional'){
    if(window.__failProfile){window.__failProfile=false;return {data:null,error:{message:'Fixture profile failure'}};}
    const p=people.find(p=>p.id===owner);if(args.p_section==='intro')Object.assign(p,{name:args.p_data.name,headline:args.p_data.headline,bio:args.p_data.bio,cover_path:args.p_data.cover,company:args.p_data.company,city:args.p_data.city});
-   if(args.p_section==='experience'){const old=p.company_experience||[];p.company_experience=args.p_data;const current=args.p_data.find(e=>e.currently_working);if(current)p.company=current.company_name;else if(old.some(e=>e.company_name===p.company))p.company='';}if(args.p_section==='skills'){p.skills=args.p_data;p.expertise=args.p_data;}return {data:null,error:null};
+   if(args.p_section==='experience'){const old=p.company_experience||[];p.company_experience=args.p_data;const current=args.p_data.find(e=>e.currently_working);if(current)p.company=current.company_name;else if(old.some(e=>e.company_name===p.company))p.company='';}return {data:null,error:null};
   }
   if(name==='community_featureable_webinars')return {data:[],error:null};
   if(name==='community_featured')return {data:tables.profile_featured.filter(f=>f.profile_id===args.p_id).map(f=>{const e=tables.profile_entries.find(e=>e.id===f.entry_id),p=tables.community_posts.find(p=>p.id===f.post_id);return {...f,kind:e?.kind||'Post',title:e?.title||p?.body||'Featured resource'};}),error:null};
@@ -87,15 +82,23 @@ let browser;
  await context.addInitScript(()=>{
   if(location.pathname.startsWith('/consultant/')||location.pathname==='/profile'){
    let uid='';try{uid=JSON.parse(localStorage.getItem('sb-lsthngfxehayeqyctkla-auth-token')||'null')?.user?.id||''}catch(_){}
-   if(!JSON.parse(sessionStorage.getItem('guidcy:refresh:v1')||'{}')[location.pathname+location.search]?.regions?.['profile-layout']?.profileVersion)sessionStorage.setItem('guidcy:refresh:v1',JSON.stringify({[location.pathname+location.search]:{at:Date.now(),uid,page:'profile',regions:{'profile-layout':{profileVersion:1,profileTarget:location.pathname.startsWith('/consultant/')?'consultant:test-expert':'member:'+new URLSearchParams(location.search).get('member'),html:'<div class="profile-hero"><div class="profile-avatar">OLD CACHED PROFILE</div><button data-action="connection">Connect</button></div>',height:1000,at:Date.now()}}}}));
+   if(!JSON.parse(sessionStorage.getItem('guidcy:refresh:v2')||'{}')[location.pathname+location.search]?.regions?.['profile-layout']?.profileVersion)sessionStorage.setItem('guidcy:refresh:v2',JSON.stringify({[location.pathname+location.search]:{at:Date.now(),uid,page:'profile',regions:{'profile-layout':{profileVersion:1,profileTarget:location.pathname.startsWith('/consultant/')?'consultant:test-expert':'member:'+new URLSearchParams(location.search).get('member'),html:'<div class="profile-hero"><div class="profile-avatar">OLD CACHED PROFILE</div><button data-action="connection">Connect</button></div>',height:1000,at:Date.now()}}}}));
   }
+  if(location.pathname==='/')sessionStorage.setItem('guidcy:refresh:v1',JSON.stringify({'/':{at:Date.now(),uid:'',page:'home',regions:{'gnet-feed':{html:'<div class="gnet-skeleton"></div>'}}}}));
   window.__profileWidths=[];
   function captureWidth(){const hero=document.querySelector('#page-profile.on .gnet-profile-header');if(hero&&hero.getBoundingClientRect().width)window.__profileWidths.push(hero.getBoundingClientRect().width);requestAnimationFrame(captureWidth)}requestAnimationFrame(captureWidth);
   window.__legacyProfilePaints=[];
   new MutationObserver(()=>{if(document.querySelector('#page-profile.on .profile-avatar,#page-profile.on .profile-role,#page-profile.on .guidcy-profile-experience'))window.__legacyProfilePaints.push('legacy');}).observe(document,{childList:true,subtree:true});
  });
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(origin);await page.waitForSelector('.gnet-post');await page.waitForFunction(()=>document.querySelector('#gnet-me').textContent.includes('Test User'));
+ let releaseColdLoad;
+ const coldLoad=new Promise(resolve=>releaseColdLoad=resolve);
+ await page.route('**/assets/js/app.js*',async route=>{await coldLoad;await route.continue()});
+ await page.goto(origin,{waitUntil:'commit'});
+ await page.waitForSelector('#gnet-feed [role=status]');
+ assert.equal(await page.locator('.gnet-skeleton,#guidcy-boot-skeleton').count(),0,'cold load ignores old loading rectangles');
+ releaseColdLoad();await page.waitForSelector('.gnet-post');await page.unroute('**/assets/js/app.js*');
+ await page.waitForFunction(()=>document.querySelector('#gnet-me').textContent.includes('Test User'));
  await page.waitForSelector('#gnet-me .gnet-mini-cover img');assert.equal(await page.locator('#gnet-me .gnet-mini-cover').evaluate(el=>Math.abs(el.clientWidth/el.clientHeight-4)<.1),true,'cover reserves a 4:1 area even when source image has another ratio');
  assert.equal(await page.locator('link[rel=icon]').count(),5);assert.equal(await page.locator('link[rel=icon]').evaluateAll(links=>links.every(el=>el.href.includes('guidcy-mark-20261007'))),true);
  await page.locator('[data-cookie-choice=reject]').first().click();assert.equal(await page.locator('.gnet-post').count(),12);assert.equal(await page.locator('.gnet-post-body img').count(),0);assert.equal(await page.locator('#gnet-more').isVisible(),true);
@@ -103,7 +106,7 @@ let browser;
  const inlineAvatar='data:image/png;base64,'+fs.readFileSync(path.resolve(__dirname,'../favicon-512x512.png')).toString('base64');
  await page.evaluate(src=>{document.querySelectorAll('#gnet-feed .gnet-person .gnet-avatar').forEach(el=>{const img=document.createElement('img');img.className='gnet-avatar';img.width=44;img.height=44;img.src=src;el.replaceWith(img);});},inlineAvatar);
  await page.evaluate(owner=>{localStorage.setItem('sb-lsthngfxehayeqyctkla-auth-token',JSON.stringify({user:{id:owner}}));window.guidcySavePageShell();},OWNER);
- assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('guidcy:refresh:v1'))['/'].images.length),1,'repeated inline photos are stored once');
+ assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('guidcy:refresh:v2'))['/'].images.length),1,'repeated inline photos are stored once');
  let releaseApp;
  await context.route('**/assets/js/app.js*',async route=>{await new Promise(resolve=>releaseApp=resolve);await route.continue();});
  await page.reload({waitUntil:'commit'});
@@ -152,12 +155,16 @@ let browser;
  await page.locator('.gnet-compose-trigger').click();assert.equal(await page.locator('#gnet-kind,#gnet-alt').count(),0);await page.locator('#gnet-dialog [data-close]').click();
  await page.goto(origin);await page.waitForSelector('.gnet-post');await page.waitForFunction(()=>document.querySelector('#gnet-me').textContent.includes('Test User'));
  await page.locator('#gnet-more').click();await page.waitForFunction(()=>document.querySelectorAll('.gnet-post').length===15);assert.equal(await page.locator('#gnet-more').isVisible(),false);
- const first=page.locator('.gnet-post').first();await first.locator('[data-follow]').click();await page.waitForFunction(id=>document.querySelectorAll('[data-follow="'+id+'"][aria-pressed="true"]').length>1,EXPERT);
+ const first=page.locator('.gnet-post').first(),follow=first.locator('[data-follow]');
+ assert.equal(await follow.textContent(),'+ Follow');
+ assert.deepEqual(await follow.evaluate(el=>{const css=getComputedStyle(el);return [css.borderTopWidth,css.backgroundColor,css.fontWeight]}),['0px','rgba(0, 0, 0, 0)','700']);
+ await follow.click();await page.waitForFunction(id=>document.querySelectorAll('[data-follow="'+id+'"][aria-pressed="true"]').length>1,EXPERT);
  await page.evaluate(()=>window.__failSocial=true);await first.locator('[data-follow]').click();await page.waitForFunction(id=>document.querySelector('[data-follow="'+id+'"]').getAttribute('aria-pressed')==='true'&&!document.querySelector('[data-follow="'+id+'"]').disabled,EXPERT);
+ assert.equal(await follow.textContent(),'✓ Following');
  await first.locator('[data-action=like]').click();await page.waitForFunction(()=>document.querySelector('[data-like-count]').textContent==='1 likes');
- assert.equal(await first.locator('[data-action=like] svg').evaluate(el=>getComputedStyle(el).fill),'rgb(229, 57, 53)');
+ assert.equal(await first.locator('[data-action=like] svg').evaluate(el=>getComputedStyle(el).fill),'rgb(30, 114, 190)');
  await page.evaluate(()=>window.__failSocial=true);await first.locator('[data-action=like]').click();await page.waitForFunction(()=>document.querySelector('[data-action=like]').getAttribute('aria-pressed')==='true'&&!document.querySelector('[data-action=like]').disabled);
- assert.equal(await first.locator('[data-action=like] svg').evaluate(el=>getComputedStyle(el).fill),'rgb(229, 57, 53)','failed unlike restores the filled heart');
+ assert.equal(await first.locator('[data-action=like] svg').evaluate(el=>getComputedStyle(el).fill),'rgb(30, 114, 190)','failed unlike restores the filled heart');
  await first.locator('[data-action=like]').click();await page.waitForFunction(()=>document.querySelector('[data-like-count]').textContent==='0 likes');
  assert.equal(await first.locator('[data-action=like] svg').evaluate(el=>getComputedStyle(el).fill),'none');
  await first.locator('[data-action=like]').click();await page.waitForFunction(()=>document.querySelector('[data-like-count]').textContent==='1 likes');
@@ -181,7 +188,7 @@ let browser;
  async function checkProfileReload(member=false){
   await page.waitForFunction(()=>!document.querySelector('#gnet-portfolio-loading')&&document.querySelector('#gnet-profile-posts')?.getAttribute('aria-busy')==='false');
   await page.evaluate(()=>window.guidcySavePageShell());
-  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('guidcy:refresh:v1'))[location.pathname+location.search].regions['profile-layout'].profileVersion),2);
+  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('guidcy:refresh:v2'))[location.pathname+location.search].regions['profile-layout'].profileVersion),2);
   let resume;const hold=new Promise(resolve=>resume=resolve);
   await context.route('**/assets/js/app.js',async route=>{await hold;await route.continue()});
   await page.reload({waitUntil:'commit'});
@@ -196,7 +203,7 @@ let browser;
   if(!member)assert.match(await page.locator('.book-box .green-btn').getAttribute('onclick'),/startBooking/);
  }
  await checkProfileReload();
- const profileLike=page.locator('#gnet-profile-posts [data-action=like]').first();await profileLike.click();assert.equal(await profileLike.getAttribute('aria-pressed'),'true');assert.equal(await profileLike.locator('svg').evaluate(el=>getComputedStyle(el).fill),'rgb(229, 57, 53)');await profileLike.click();
+ const profileLike=page.locator('#gnet-profile-posts [data-action=like]').first();await profileLike.click();assert.equal(await profileLike.getAttribute('aria-pressed'),'true');assert.equal(await profileLike.locator('svg').evaluate(el=>getComputedStyle(el).fill),'rgb(30, 114, 190)');await profileLike.click();
  // Refresh activity without removing the existing card or profile header.
  await page.evaluate(()=>{window.__holdFeed=true;window.__profileCard=document.querySelector('#gnet-profile-posts .gnet-post');window.__profileHeader=document.querySelector('.gnet-profile-header')});
  await page.locator('[data-action=activity-tab][data-tab=posts]').click();
@@ -210,6 +217,14 @@ let browser;
  assert.equal(await page.locator('[data-action="connection"],[data-action="connections"],[data-network-tab="invitations"]').count(),0);
  for(const width of [320,390,768]){
   await page.setViewportSize({width,height:1000});
+  if(width===320){
+   const button=page.locator('.gnet-profile-actions [data-follow]');
+   assert.equal(await button.getAttribute('aria-pressed'),'false');
+   await button.tap();await page.waitForFunction(()=>!document.querySelector('.gnet-profile-actions [data-follow]').disabled);
+   assert.equal(await button.textContent(),'✓ Following');
+   await button.tap();await page.waitForFunction(()=>!document.querySelector('.gnet-profile-actions [data-follow]').disabled);
+   assert.equal(await button.textContent(),'+ Follow');
+  }
   const lines=await page.locator('.gnet-profile-header [data-organization-name="guidcy technologies"]').evaluate(label=>{
    const range=document.createRange();range.selectNodeContents(label);
    return new Set(Array.from(range.getClientRects(),r=>r.top)).size;
@@ -220,7 +235,7 @@ let browser;
   assert.equal(lines,1,'Company name fits on one line in the profile header at '+width);
  }
  await page.setViewportSize({width:1365,height:1000});
- await page.waitForSelector('[data-action=endorse]');await page.locator('[data-action=endorse]').first().click();await page.waitForSelector('[data-action=endorse][aria-pressed=true]');await page.locator('[data-action=endorse][aria-pressed=true]').click();await page.waitForFunction(()=>!document.querySelector('[data-action=endorse][aria-pressed=true]'));
+ assert.equal(await page.locator('#gnet-section-skills,[data-action=endorse]').count(),0);
  assert.equal(await page.locator('[data-action=message],[data-action=inbox]').count(),0,'community messaging is removed from profiles and the homepage');
  await page.waitForSelector('#guidcy-save-cons-btn');
  assert.equal(await page.locator('.gnet-profile-actions #guidcy-save-cons-btn').count(),1);assert.ok(await page.evaluate(()=>document.querySelector('#guidcy-save-cons-btn').getBoundingClientRect().top>=document.querySelector('.gnet-cover').getBoundingClientRect().bottom),'Save is below the cover');await page.locator('#guidcy-save-cons-btn').click();await page.waitForFunction(()=>document.querySelector('#guidcy-save-cons-btn').getAttribute('aria-pressed')==='true'&&window.__social.saved_consultants.length===1);await page.locator('#guidcy-save-cons-btn').click();await page.waitForFunction(()=>document.querySelector('#guidcy-save-cons-btn').getAttribute('aria-pressed')==='false'&&window.__social.saved_consultants.length===0);
@@ -271,11 +286,11 @@ let browser;
  await page.setViewportSize({width:1365,height:1000});await page.goto(origin+'/profile?member='+OWNER);await page.waitForSelector('#gnet-section-strength');
 
  assert.equal(await page.locator('[data-action="connection"],[data-action="connections"],[data-network-tab="invitations"]').count(),0);
- await page.locator('[data-action=add-section]').click();await page.locator('#gnet-dialog [data-section=experience]').click();
+ await page.locator('[data-action=add-section]').click();assert.equal(await page.locator('#gnet-dialog [data-section=skills]').count(),0);await page.locator('#gnet-dialog [data-section=experience]').click();
  await page.locator('#gp-designation').fill('R&D Engineer');await page.locator('#gp-company_name').fill('Optical');await page.waitForSelector('#gp-company_name-organizations option',{state:'attached'});assert.equal(await page.locator('#gp-company_name-organizations option').first().getAttribute('value'),'Optical Research');await page.locator('#gp-company_name').fill('Optical Research');await page.locator('#gp-employment_type').fill('Full-time');await page.locator('#gp-start_date').fill('2022-06');await page.locator('[name=currently_working]').check();await page.locator('#gp-location').fill('Roorkee');await page.locator('#gp-description').fill('Developed optical fiber materials.');await page.locator('#gp-skills').fill('Polymer Science, Optical Fiber');await page.locator('.gnet-prof-form [type=submit]').click();await page.waitForSelector('#gnet-dialog',{state:'detached'});await page.waitForSelector('#gnet-section-experience');assert.match(await page.locator('#gnet-section-experience').innerText(),/R&D Engineer[\s\S]*Full-time[\s\S]*Present/);
  await page.waitForSelector('#gnet-section-experience [data-organization] img');
  await page.locator('#gnet-section-experience [data-action=edit-experience]').click();await page.locator('#gp-company_name').fill('Technologies');await page.waitForSelector('#gp-company_name-organizations option[value="Guidcy Technologies"]',{state:'attached'});await page.locator('#gp-company_name').fill('Guidcy Technologies');await page.locator('#gp-description').fill('Led materials research and product development.');await page.locator('.gnet-prof-form [type=submit]').click();await page.waitForSelector('#gnet-dialog',{state:'detached'});await page.waitForFunction(()=>document.querySelector('#gnet-section-experience')?.textContent.includes('Led materials'));await page.waitForSelector('#gnet-section-experience [data-organization="guidcy technologies"] img');await page.waitForSelector('.gnet-organizations [data-organization="guidcy technologies"] img');
- await page.locator('#gnet-section-skills [data-section=skills]').click();await page.locator('#gp-skills').fill('Polymer Science, Optical Fiber, Career Guidance');await page.locator('.gnet-prof-form [type=submit]').click();await page.waitForSelector('#gnet-dialog',{state:'detached'});await page.waitForFunction(()=>document.querySelector('#gnet-section-skills')?.textContent.includes('Polymer Science'));
+ assert.equal(await page.locator('#gnet-section-skills,[data-section=skills]').count(),0);
  for(const kind of ['education','certification','award','publication','project','patent','achievement']){
   await page.locator('[data-action=add-section]').click();await page.locator('#gnet-dialog [data-section="'+kind+'"]').click();await page.locator('#gp-title').fill(kind==='education'?'M.Tech Polymer Science':'My '+kind);if(kind==='education'){await page.locator('#gp-organization').fill('Guidcy Inst');await page.waitForSelector('#gp-organization-organizations option[value="Guidcy Institute"]',{state:'attached'});await page.locator('#gp-organization').fill('Guidcy Institute');}else await page.locator('#gp-organization').fill('IIT Roorkee');await page.locator('#gp-description').fill('Professional '+kind+' details.');
   if(kind==='education'){await page.locator('#gp-field').fill('Polymer Science');await page.locator('#gp-start_date').fill('2020');await page.locator('#gp-end_date').fill('2022');await page.locator('#gp-grade').fill('9.0');}
@@ -338,5 +353,5 @@ let browser;
   await actual.screenshot({path:'/private/tmp/guidcy-community-public-mobile.png',fullPage:false});await live.close();
   console.log('Public Supabase smoke check passed: real experts, empty feed, missing post, existing booking profile, no obsolete homepage cache reads.');
  }
- console.log('Identity, follows, endorsements, modal scroll lock, cold/warm profile layout and community + professional profile checks passed: CRUD, skills, career/education/portfolio editors, featured items, activity tabs/pagination, followers, sharing, guest gates, single renderer, 320/390/1365px.');
+ console.log('Identity, follows, modal scroll lock, cold/warm profile layout and community + professional profile checks passed: CRUD, career/education/portfolio editors, featured items, activity tabs/pagination, followers, sharing, guest gates, single renderer, 320/390/1365px.');
 })().catch(async e=>{console.error(e);const page=browser?.contexts()[0]?.pages()[0];if(page){console.error(await page.evaluate(()=>({url:location.href,feed:document.querySelector('#gnet-feed')?.textContent.slice(0,200),queries:window.__socialQueries?.slice(-8)})));await page.screenshot({path:'/private/tmp/guidcy-community-failure.png'});}process.exitCode=1;}).finally(async()=>{await browser?.close();server.close();});

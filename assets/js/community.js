@@ -19,8 +19,11 @@
     const url=imageURL(raw);
     return url && p?.avatar_url ? `<img class="gnet-avatar" src="${esc(url)}" alt="" width="44" height="44" loading="lazy" decoding="async">` : `<span class="gnet-avatar" aria-hidden="true">${esc((p?.name||'Guidcy').split(/\s+/).map(s=>s[0]).join('').slice(0,2).toUpperCase())}</span>`;
   }
+  function followLabel(following) {
+    return following ? '<span aria-hidden="true">✓</span> Following' : '<span aria-hidden="true">+</span> Follow';
+  }
   function follow(p) {
-    return p.id===state.user?.id?'':`<button class="gnet-follow" data-follow="${esc(p.id)}" aria-pressed="${!!p.is_following}">${p.is_following?'Following':'＋ Follow'}</button>`;
+    return p.id===state.user?.id?'':`<button class="gnet-follow" data-follow="${esc(p.id)}" aria-pressed="${!!p.is_following}">${followLabel(p.is_following)}</button>`;
   }
   function identity(p) {
     return `<a class="gnet-person" href="${esc(href(p))}">${avatar(p)}<span><strong>${esc(p.name)}</strong><span class="gnet-headline">${esc([p.headline,p.company].filter(Boolean).join(' · ')||'Guidcy community member')}</span></span></a>`;
@@ -83,7 +86,7 @@
   async function load(reset=false) {
     if(!home()||!client())return;
     if(!reset&&state.busy)return;
-    if(reset){state.epoch++;state.cursor=null;state.asOf=new Date().toISOString();if(state.key&&state.key!==feedKey()){$('gnet-feed').replaceChildren();state.rows.clear();}state.key=feedKey();$('gnet-feed').innerHTML='<div class="gnet-card gnet-loading" role="status"><div class="gnet-skeleton"></div><div class="gnet-skeleton"></div><span class="sr-only">Loading posts</span></div>';}
+    if(reset){state.epoch++;state.cursor=null;state.asOf=new Date().toISOString();if(state.key&&state.key!==feedKey()){$('gnet-feed').replaceChildren();state.rows.clear();}state.key=feedKey();$('gnet-feed').innerHTML='<p class="gnet-muted" role="status">Loading posts…</p>';}
     document.querySelectorAll('.gnet-feed-toolbar [data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode)));
     const label=$('gnet-view-label');label.textContent=params().has('author')?'Posts from this member':state.mode==='mine'?'My Posts':state.mode==='saved'?'Saved Posts':'';label.hidden=!label.textContent;
     const epoch=state.epoch;state.busy=true;$('gnet-feed').setAttribute('aria-busy','true');$('gnet-more').disabled=true;
@@ -116,7 +119,7 @@
   }
   function syncFollow(id) {
     const p=person(id);
-    document.querySelectorAll(`[data-follow="${id}"]`).forEach(b=>{b.textContent=p.is_following?'Following':'＋ Follow';b.setAttribute('aria-pressed',String(!!p.is_following));b.disabled=state.follows.has(id);});
+    document.querySelectorAll(`[data-follow="${id}"]`).forEach(b=>{b.innerHTML=followLabel(p.is_following);b.setAttribute('aria-pressed',String(!!p.is_following));b.disabled=state.follows.has(id);});
     document.querySelectorAll(`[data-follow-count="${id}"]`).forEach(el=>el.innerHTML=followCounts(p));
   }
   async function toggleFollow(id) {
@@ -293,7 +296,7 @@
     return `<article class="gnet-career-entry" ${e.id?`id="gnet-entry-${esc(e.id)}"`:''}>${exp||e.kind==='education'?organizationMark(org,exp?'company':'college',true):'<div class="gnet-entry-mark" aria-hidden="true">◇</div>'}<div class="gnet-entry-content"><h3>${esc(title)}</h3><p>${exp||e.kind==='education'?organizationName(org,exp?'company':'college'):esc(org||'')}${org&&(exp?e.employment_type:e.field)?' · ':''}${esc((exp?e.employment_type:e.field)||'')}</p>${dates||e.location?`<p class="gnet-muted">${esc([dates,e.location].filter(Boolean).join(' · '))}</p>`:''}${e.grade?`<p>Grade: ${esc(e.grade)}</p>`:''}${e.activities?`<p>Activities: ${esc(e.activities)}</p>`:''}${e.description?longText(e.description):''}${e.skills?.length?`<p class="gnet-entry-skills">Skills: ${esc(e.skills.join(' · '))}</p>`:''}${safeURL(e.url)?`<a class="gnet-text-link" href="${esc(safeURL(e.url))}" target="_blank" rel="noopener noreferrer">View ${esc(e.kind||'details')} ↗</a>`:''}</div>${ownProfile()?`<button class="gnet-entry-edit" data-action="${exp?'edit-experience':'edit-entry'}" data-entry="${esc(exp?index:e.id)}" aria-label="Edit ${esc(title)}">✎</button>`:''}</article>`;
   }
   function strength(p,entries){
-    const checks=[['Profile photo',!!p.avatar_url,'photo'],['Headline',!!p.headline&&!/^(student|user|consultant)$/i.test(p.headline),'intro'],['About',!!p.bio?.trim(),'about'],['Experience',!!p.company_experience?.length,'experience'],['Education',!!p.college||!!p.education||entries.some(e=>e.kind==='education'),'education'],['Expertise & skills',!!tags(p).length,'skills']];
+    const checks=[['Profile photo',!!p.avatar_url,'photo'],['Headline',!!p.headline&&!/^(student|user|consultant)$/i.test(p.headline),'intro'],['About',!!p.bio?.trim(),'about'],['Experience',!!p.company_experience?.length,'experience'],['Education',!!p.college||!!p.education||entries.some(e=>e.kind==='education'),'education']];
     const score=Math.round(checks.filter(x=>x[1]).length/checks.length*100),next=checks.find(x=>!x[1]);
     return section('strength','Your profile',`<p><strong>Profile strength: ${score}%</strong><span class="gnet-private">Only you</span></p><progress max="100" value="${score}" aria-label="Profile strength">${score}%</progress>${next?`<button class="gnet-text-link" data-action="profile-section" data-section="${next[2]}">Add ${next[0].toLowerCase()} →</button>`:'<p class="gnet-muted">Your professional essentials are in place.</p>'}`);
   }
@@ -303,7 +306,7 @@
     side.hidden=false;
     main.querySelector('#gnet-portfolio-loading')?.remove();
     const loading=document.createElement('div');loading.id='gnet-portfolio-loading';
-    if(!main.querySelector('.gnet-prof-section'))loading.innerHTML='<div class="gnet-card gnet-loading"><div class="gnet-skeleton"></div></div>';
+    if(!main.querySelector('.gnet-prof-section'))loading.innerHTML='<p class="gnet-muted" role="status">Loading profile details…</p>';
     main.append(loading);
     try {
       const [entries,featured]=await Promise.all([result(client().from('profile_entries').select('id,kind,title,organization,field,start_date,end_date,description,grade,activities,url').eq('profile_id',p.id).order('start_date',{ascending:false,nullsFirst:false}).order('id').limit(100)),result(client().rpc('community_featured',{p_id:p.id}))]);
@@ -312,8 +315,6 @@
       main.querySelectorAll(':scope > .gnet-prof-section').forEach(el=>el.remove());side.querySelectorAll(':scope > .gnet-prof-section').forEach(el=>el.remove());
       const hero=main.querySelector('.gnet-profile-header'),bio=p.bio||'';
       if(bio||ownProfile())hero.insertAdjacentHTML('afterend',section('about','About',bio?longText(bio):'<p class="gnet-muted">Introduce your work, interests and the guidance you can offer.</p>',editButton('about',bio?'Edit':'Add')));
-      const skills=tags(p);if(skills.length||ownProfile())side.insertAdjacentHTML('beforeend',section('skills','Expertise & Skills',skills.length?`<div class="gnet-skill-list">${skills.map(t=>`<div class="gnet-skill"><span>${esc(t)}</span><span data-endorsement="${esc(t)}"></span></div>`).join('')}</div>`:'<p class="gnet-muted">Add the areas you know best.</p>',editButton('skills')));
-      if(skills.length)loadEndorsements(p);
       const experiences=experienceRows(p);
       const activityEl=main.querySelector('.gnet-activity');
       if(experiences.length)activityEl.insertAdjacentHTML('afterend',section('experience','Experience',experiences.map(e=>entryHTML(e,e.index)).join(''),editButton('experience','＋ Add')));
@@ -337,13 +338,12 @@
     if(p.id===state.user?.id){if(window.currentProfile)Object.assign(window.currentProfile,{company_experience:p.company_experience,current_company:p.company,current_company_college:p.company,college:p.college,highest_education:p.education,skills:tags(p)});if(window.curCons?.profile_id===p.id)Object.assign(window.curCons,{company_experience:p.company_experience,current_company:p.company,current_company_college:p.company,college:p.college,highest_education:p.education,tags:tags(p)});window.guidcyBroadcastDataChange?.('consultants');}
     await profileDetails(p);state.at=0;sidebar();
   }
-  function addSection(){dialog('Add Profile Section',`<div class="gnet-section-choices">${[['about','About'],['experience','Experience'],['education','Education'],['skills','Expertise & Skills'],['featured','Featured'],...Object.entries(entryLabels).filter(([k])=>k!=='education')].map(([key,label])=>`<button class="gnet-button" data-action="profile-section" data-section="${key}">${label}</button>`).join('')}</div>`);}
+  function addSection(){dialog('Add Profile Section',`<div class="gnet-section-choices">${[['about','About'],['experience','Experience'],['education','Education'],['featured','Featured'],...Object.entries(entryLabels).filter(([k])=>k!=='education')].map(([key,label])=>`<button class="gnet-button" data-action="profile-section" data-section="${key}">${label}</button>`).join('')}</div>`);}
   function profileSection(key){
     if(!ownProfile()||!requireUser())return;
     if(key==='intro'||key==='about')editProfile();
     else if(key==='photo')photoOptions('avatar');
     else if(key==='experience')editExperience();
-    else if(key==='skills')editSkills();
     else if(key==='featured')featurePicker();
     else if(entryLabels[key])editEntry(null,key);
   }
@@ -372,7 +372,6 @@
     organizationSuggestions(d.querySelector('#gp-company_name'),'company');
     const check=d.querySelector('[name=currently_working]'),end=d.querySelector('[name=end_date]');const sync=()=>end.disabled=check.checked;check.onchange=sync;sync();
   }
-  function editSkills(){editor('Expertise & Skills',textareaField('skills','Up to 40 skills, separated by commas',tags(profilePerson).join(', '),2400),data=>result(client().rpc('community_update_professional',{p_section:'skills',p_data:[...new Set(data.get('skills').split(',').map(x=>x.trim()).filter(Boolean))]})));}
   function editEntry(id,kind){
     if(!ownProfile())return;
     const e=id?portfolio.entries.find(e=>e.id===id):{kind};if(!e)return;
@@ -410,7 +409,7 @@
     const epoch=++activityEpoch,owner=p.id,tab=activityTab;
     if(host.dataset.owner!==owner||host.dataset.activityTab!==tab)host.replaceChildren();
     host.dataset.owner=owner;host.dataset.activityTab=tab;host.setAttribute('aria-busy','true');
-    if(!append){activityCursor=null;if(!host.firstChild)host.innerHTML='<div class="gnet-card gnet-loading"><div class="gnet-skeleton"></div><p>Loading activity…</p></div>';}
+    if(!append){activityCursor=null;if(!host.firstChild)host.innerHTML='<p class="gnet-muted" role="status">Loading activity…</p>';}
     const more=$('gnet-activity-more');if(more)more.disabled=true;
     try {
       let rows;
@@ -443,7 +442,7 @@
     $('profile-layout').removeAttribute('data-profile-loading');
     $('profile-layout').classList.add('gnet-profile-page','gnet-member-layout');
     const layout=$('profile-layout'),preserve=layout.dataset.profileTarget==='member:'+id&&$('gnet-member');
-    if(!preserve)layout.innerHTML='<div class="gnet-card gnet-loading"><div class="gnet-skeleton"></div></div>';
+    if(!preserve)layout.innerHTML='<p class="gnet-muted" role="status">Loading profile details…</p>';
     layout.dataset.profileTarget='member:'+id;
     try {const p=await profileInfo(id);if(epoch!==profileEpoch||params().get('member')!==id)return;
       if(p.consultant_id){window.guidcyNavigate(href(p));return;}
@@ -517,18 +516,6 @@
     if(profilePerson?.id!==id)return;
     profilePerson=p;
     const hero=document.querySelector('.gnet-profile-header');if(hero){hero.innerHTML=profileHeader(p);window.guidcyRefreshSavedConsultant?.();}
-  }
-  async function loadEndorsements(p){
-    const section=$('gnet-section-skills');if(!section)return;
-    try{
-      const rows=await result(client().rpc('community_skill_endorsements',{p_id:p.id}));if(!section.isConnected||profilePerson?.id!==p.id)return;
-      section.querySelectorAll('[data-endorsement]').forEach(el=>{const skill=el.dataset.endorsement,row=rows.find(r=>r.skill===skill),count=Number(row?.endorsements||0);el.innerHTML=p.id===state.user?.id?`<span class="gnet-endorsement-count">${count} endorsement${count===1?'':'s'}</span>`:`<button class="gnet-button" data-action="endorse" data-skill="${esc(skill)}" aria-pressed="${!!row?.endorsed}">${row?.endorsed?'Endorsed':'Endorse'} · ${count}</button>`;});
-    }catch(_){if(section.isConnected)section.querySelectorAll('[data-endorsement]').forEach(el=>{el.innerHTML='<button class="gnet-text-link" data-action="retry-endorsements">Retry endorsements</button>';});}
-  }
-  async function endorse(button){
-    if(!requireUser()||!profilePerson)return;
-    const p=profilePerson;button.disabled=true;
-    try{await result(client().rpc('community_endorse_skill',{p_id:p.id,p_skill:button.dataset.skill,p_endorsed:button.getAttribute('aria-pressed')!=='true'}));await loadEndorsements(p);}catch(_){notice('Could not update this endorsement. Please try again.');}finally{button.disabled=false;}
   }
   async function photoOptions(kind){
     if(!['avatar','cover'].includes(kind)||!ownProfile()||!requireUser())return;
@@ -631,8 +618,6 @@
     if(action==='book')openBooking();
     if(action==='photo-options')photoOptions(b.dataset.photoKind);
     if(action==='edit-profile')editProfile();
-    if(action==='endorse')endorse(b);
-    if(action==='retry-endorsements'&&profilePerson)loadEndorsements(profilePerson);
     if(action==='add-section'&&ownProfile())addSection();
     if(action==='profile-section')profileSection(b.dataset.section);
     if(action==='edit-entry')editEntry(b.dataset.entry);

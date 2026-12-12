@@ -2812,7 +2812,7 @@ async function openProfile(dbId,localId){
   const profileHTML=`
   <div class="profile-main">
     <div class="profile-hero gnet-card gnet-profile-header" aria-busy="true">
-      <div class="gnet-cover"></div><div class="gnet-profile-info gnet-profile-loading"><h1 class="profile-name sr-only">${guidcyEscapeHtml(c.name)}</h1><div class="gnet-skeleton"></div><p role="status">Loading professional profile…</p></div>
+      <div class="gnet-profile-info gnet-profile-loading"><h1 class="profile-name sr-only">${guidcyEscapeHtml(c.name)}</h1><p role="status">Loading professional profile…</p></div>
     </div>
     <div class="sec-block">
       <h2 class="block-title">Client reviews (${revList.length})</h2>
@@ -3594,7 +3594,7 @@ async function swCD(view,btn){
   if(nmEl)nmEl.textContent=quickName;
 
   // Keep the heading in normal flow. The shared panel owner retains existing
-  // content on background revalidation and only skeletonises an empty section.
+  // content on background revalidation and only shows loading text in an empty section.
   const sectionTitles={overview:'Overview',requests:'Booking Requests',schedule:'Availability & Pricing',earnings:'Earnings',reviews:'Client reviews'};
   m.innerHTML='<div class="dash-title">'+(sectionTitles[view]||'Consultant Dashboard')+'</div><div class="guidcy-dash-loading">Loading…</div>';
 
@@ -4466,8 +4466,7 @@ async function submitReview(){
 ═══════════════════════════════════════════ */
 async function initCategories(){
   const el=document.getElementById('cats-full-grid');if(!el)return;
-  // Show skeleton first
-  el.innerHTML=CATEGORIES_FULL.map(()=>`<div style="height:80px;background:var(--surface2);border-radius:12px;margin-bottom:14px;animation:pulse2 1.2s infinite"></div>`).join('');
+  el.innerHTML='<p role="status">Loading categories…</p>';
   // Fetch real counts per category from DB
   const counts={};
   if(sb){
@@ -6827,7 +6826,7 @@ cancelBooking=async function(bookingId,role){
         _jobsCache={q,loc,jobs:[],page:1,hasMore:false};
         try{window._jobsCache=_jobsCache}catch(_){}
         if(btn){btn.disabled=true;btn.textContent='Searching...';}
-        if(area)area.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px;margin-bottom:20px">${Array(8).fill(0).map(()=>`<div style="background:var(--surface2);border-radius:16px;height:190px;animation:pulse2 1.2s infinite"></div>`).join('')}</div>`;
+        if(area)area.innerHTML='<p role="status">Searching jobs…</p>';
       } else {
         const loadMore=$('jobs-load-more');
         if(loadMore){loadMore.disabled=true;loadMore.textContent='Loading more...';}
@@ -14982,12 +14981,11 @@ function setOppCompanion(state,count){
   }
 }
 
-/* ── Loading skeleton ── */
 function showLoading(){
   setOppCompanion('searching');
   const area=gid('opp-results-area');
   if(!area)return;
-  area.innerHTML=`<div class="opp-loading">${Array(6).fill('<div class="opp-skeleton"></div>').join('')}</div>`;
+  area.innerHTML='<p role="status">Searching opportunities…</p>';
 }
 
 /* ── Error state ── */
@@ -15074,9 +15072,8 @@ async function renderSavedTab(){
     return;
   }
 
-  // Show skeleton while loading from Supabase
   setOppCompanion('savedLoading');
-  area.innerHTML=`<div class="opp-loading">${Array(3).fill('<div class="opp-skeleton"></div>').join('')}</div>`;
+  area.innerHTML='<p role="status">Loading saved opportunities…</p>';
 
   const saved=await getSaved();
   const tracked=await getTracked();
@@ -15199,7 +15196,6 @@ window.oppDoSearch=async function(){
     return;
   }
 
-  // Show loading skeleton while fetching
   showLoading();
   const controller=new AbortController();
   _activeOpportunitySearch=controller;
@@ -27273,11 +27269,6 @@ var oldUD=window.swUD,oldCD=window.swCD,oldAD=window.swAD;if(oldUD?.__guidcyPers
   }
 
   /* ── render ── */
-  function skeleton(n){
-    let out='';
-    for(let i=0;i<n;i++)out+='<div class="gc-skel"><div class="gc-skel-bar" style="width:26%;margin-bottom:12px"></div><div class="gc-skel-bar" style="width:52%;height:17px;margin-bottom:14px"></div><div class="gc-skel-bar" style="width:70%"></div></div>';
-    return out;
-  }
   function card(j){
     const admin=isAdmin();
     const mine=myApp(j.id);
@@ -27351,9 +27342,6 @@ var oldUD=window.swUD,oldCD=window.swCD,oldAD=window.swAD;if(oldUD?.__guidcyPers
     if(rendering)return; rendering=true;
     try{
       adminBar();
-      // Paint the skeleton once. Re-writing it on every retry made the list flash
-      // repeatedly while the data layer was still coming up.
-      if(!list.children.length&&list.dataset.state!=='ready'&&list.dataset.state!=='loading')list.innerHTML=skeleton(3);
       const rows=await fetchOpenings();
       if(rows===null){
         const c0=$('gc-count');
@@ -27629,7 +27617,7 @@ var oldUD=window.swUD,oldCD=window.swCD,oldAD=window.swAD;if(oldUD?.__guidcyPers
          and stop here when the row never arrives. Falling through with j=null
          rendered the blank "Post a new opening" form under an Edit click, so
          saving inserted a duplicate opening instead of updating the original. */
-      openModal('<div class="gc-modal-head"><div class="gc-job-title">Edit opening</div></div><div class="gc-modal-body"><div class="gc-skel-bar" style="width:60%"></div><div class="gc-skel-bar" style="width:38%;margin-top:10px"></div></div>');
+      openModal('<div class="gc-modal-head"><div class="gc-job-title">Edit opening</div></div><div class="gc-modal-body"><p role="status">Loading opening…</p></div>');
       j=await getRole(id);
       if(!j){toast('We could not open this opening. Please try again.','red');closeModal();return}
     }
@@ -27788,7 +27776,7 @@ var oldUD=window.swUD,oldCD=window.swCD,oldAD=window.swAD;if(oldUD?.__guidcyPers
   async function viewApplicants(id){
     if(!isAdmin())return;
     const c=sbc(); if(!c)return;
-    openModal('<div class="gc-modal-head"><div class="gc-job-title">Applicants</div></div><div class="gc-modal-body"><div class="gc-skel-bar" style="width:60%"></div></div>');
+    openModal('<div class="gc-modal-head"><div class="gc-job-title">Applicants</div></div><div class="gc-modal-body"><p role="status">Loading applicants…</p></div>');
     try{
       const {data,error}=await c.from('job_applications').select('*').eq('job_id',id).order('created_at',{ascending:false});
       if(error)throw error;

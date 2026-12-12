@@ -35,7 +35,7 @@ const listed=[
     localStorage.setItem('guidcy_webinars',JSON.stringify(rows));
     if(!sessionStorage.getItem('__seededOldWebinars')){
      sessionStorage.setItem('__seededOldWebinars','1');
-     sessionStorage.setItem('guidcy:refresh:v1',JSON.stringify({'/webinars':{at:Date.now(),uid:'',page:'webinar',regions:{'wbn-cards':{html:'<div class="wbn-card" data-wbn-id="finished">Old finished webinar</div>',height:100,at:Date.now()}}}}));
+     sessionStorage.setItem('guidcy:refresh:v2',JSON.stringify({'/webinars':{at:Date.now(),uid:'',page:'webinar',regions:{'wbn-cards':{html:'<div class="wbn-card" data-wbn-id="finished">Old finished webinar</div>',height:100,at:Date.now()}}}}));
     }
     window.__seenFinished=false;
     new MutationObserver(records=>{

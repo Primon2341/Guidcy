@@ -85,9 +85,9 @@ const server=http.createServer((req,res)=>{let file=path.join(root,new URL(req.u
   await page.goto(origin+'/browse');await page.waitForFunction(()=>window.__guidcyAuthReadyFired&&!document.querySelector('#browse-grid').hasAttribute('aria-busy'));
   const saved=await page.evaluate(()=>{
    const el=document.querySelector('#browse-grid');el.innerHTML='<article>Previously loaded expert</article>';el.setAttribute('aria-busy','false');
-   window.guidcySavePageShell();const before=JSON.parse(sessionStorage.getItem('guidcy:refresh:v1'))['/browse'].regions['browse-grid'];
+   window.guidcySavePageShell();const before=JSON.parse(sessionStorage.getItem('guidcy:refresh:v2'))['/browse'].regions['browse-grid'];
    el.innerHTML='<p>Loading experts...</p>';window.guidcySavePageShell();
-   return {before,after:JSON.parse(sessionStorage.getItem('guidcy:refresh:v1'))['/browse'].regions['browse-grid']};
+   return {before,after:JSON.parse(sessionStorage.getItem('guidcy:refresh:v2'))['/browse'].regions['browse-grid']};
   });
   assert.ok(saved.before,'aria-busy=false is settled content and must be saved');
   assert.deepEqual(saved.after,saved.before,'busy pagehide retains the last good snapshot');
