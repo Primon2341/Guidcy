@@ -221,4 +221,10 @@
 
 .gnet-post-body,.gnet-post-image{touch-action:manipulation}
 
-.gnet-comment-form textarea,.gnet-comment-form button{border-radius:999px}
+.gnet-comment-form{display:flex;flex-direction:column;border:1px solid var(--border2);border-radius:24px;padding:4px 12px}
+.gnet-comment-form textarea{display:block;min-height:40px;max-height:180px;border:0;border-radius:0;background:transparent;padding:10px 4px;line-height:20px;resize:none}
+.gnet-comment-form textarea:focus-visible{outline:none}
+.gnet-comment-form:focus-within{border-color:var(--blue)}
+.gnet-comment-form button{align-self:flex-end;min-height:36px;margin:6px 0;padding:6px 16px;border-radius:999px}
+.gnet-comment-form [hidden],.gnet-comment-form .gnet-form-error:empty{display:none!important}
+@media(max-width:700px){.gnet-comment-form textarea{font-size:16px}}

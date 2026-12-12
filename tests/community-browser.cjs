@@ -366,8 +366,29 @@ let browser;
 
  await page.evaluate(()=>Object.assign(window.__communityPeople[0],{headline:' Startup ',company:'startup'}));
  await first.locator('[data-action=comments]').last().click();
- await first.locator('.gnet-comment-form textarea').fill('A useful professional discussion.');
- await first.locator('.gnet-comment-form button').click();await page.waitForSelector('.gnet-comment');
+ const commentBox=first.locator('.gnet-comment-form textarea'),commentButton=first.locator('.gnet-comment-form button');
+ assert.equal(await commentButton.isVisible(),false,'empty comment composer hides Submit');
+ await commentBox.fill('   ');assert.equal(await commentButton.isVisible(),false,'whitespace keeps Submit hidden');
+ await commentBox.fill('Draft');assert.equal(await commentButton.isVisible(),true);
+ await commentBox.fill('');assert.equal(await commentButton.isVisible(),false,'clearing the draft hides Submit');
+ await commentBox.fill('A useful professional discussion.');
+ for(const width of [390,1365]){
+  await page.setViewportSize({width,height:900});
+  await first.locator('.gnet-comment-form').scrollIntoViewIfNeeded();
+  const layout=await commentBox.evaluate(el=>{
+   const button=el.form.querySelector('[type=submit]'),box=el.getBoundingClientRect(),action=button.getBoundingClientRect();
+   return {below:action.top>=box.bottom,overflow:document.documentElement.scrollWidth>innerWidth};
+  });
+  assert.deepEqual(layout,{below:true,overflow:false});
+  await first.locator('.gnet-comment-form').screenshot({path:'/private/tmp/guidcy-comment-composer-'+width+'.png'});
+ }
+ await page.evaluate(()=>window.__failSocial=true);await commentButton.click();
+ await page.waitForFunction(()=>document.querySelector('.gnet-comment-form .gnet-form-error')?.textContent.includes('not sent'));
+ assert.equal(await commentBox.inputValue(),'A useful professional discussion.','failed send keeps the draft');
+ assert.equal(await commentButton.isVisible(),true);
+ await commentButton.click();await page.waitForSelector('.gnet-comment');
+ await first.locator('.gnet-comment-form textarea').waitFor();
+ assert.equal(await first.locator('.gnet-comment-form button').isVisible(),false,'successful send resets the composer');
  assert.equal(await first.locator('.gnet-comment .gnet-headline').first().textContent(),'Startup','comment identity displays the repeated headline and company once');
  }
  assert.deepEqual(errors,[]);

@@ -194,7 +194,27 @@
       let q=client().from('community_comments').select('id,author_id,body,created_at').eq('post_id',p.id).order('created_at').order('id').limit(11);
       const cursor=section._cursor;if(cursor)q=q.or(`created_at.gt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.gt.${cursor.id})`);
       const rows=await result(q);await people(rows.slice(0,10).map(r=>r.author_id));if(!card.isConnected)return;
-      if(!append){section.innerHTML='<div class="gnet-comment-list"></div><button class="gnet-text-link gnet-comments-more">More comments</button><form class="gnet-comment-form"><label class="sr-only" for="comment-'+p.id+'">Write a comment</label><textarea id="comment-'+p.id+'" maxlength="1500" rows="2" placeholder="Add to the conversation…" required></textarea><button class="gnet-button" type="submit">Comment</button><p class="gnet-form-error" role="alert"></p></form>';section.querySelector('.gnet-comments-more').onclick=e=>{e.target.disabled=true;comments(card,p,true);};section.querySelector('form').onsubmit=async e=>{e.preventDefault();if(!requireUser())return;const form=e.target,input=form.querySelector('textarea'),button=form.querySelector('button'),error=form.querySelector('.gnet-form-error');if(!input.value.trim())return;button.disabled=true;error.textContent='';try{await result(client().from('community_comments').insert({post_id:p.id,author_id:state.user.id,body:input.value.trim()}));input.value='';p.comments=Number(p.comments)+1;card.querySelector('[data-comment-count]').textContent=p.comments;section.hidden=true;comments(card,p);}catch(_){error.textContent='Comment not sent. Please try again.';}finally{button.disabled=false;}};}
+      if(!append){
+        section.innerHTML='<div class="gnet-comment-list"></div><button class="gnet-text-link gnet-comments-more">More comments</button><form class="gnet-comment-form"><label class="sr-only" for="comment-'+p.id+'">Write a comment</label><textarea id="comment-'+p.id+'" maxlength="1500" rows="1" placeholder="Add to the conversation…" required></textarea><button class="gnet-button gnet-primary" type="submit" hidden>Comment</button><p class="gnet-form-error" role="alert"></p></form>';
+        section.querySelector('.gnet-comments-more').onclick=e=>{e.target.disabled=true;comments(card,p,true);};
+        const form=section.querySelector('form'),input=form.querySelector('textarea'),button=form.querySelector('[type=submit]'),error=form.querySelector('.gnet-form-error');
+        input.oninput=()=>{
+          button.hidden=!input.value.trim();
+          input.style.height='auto';input.style.height=Math.min(input.scrollHeight,180)+'px';
+        };
+        form.onsubmit=async e=>{
+          e.preventDefault();
+          if(!requireUser()||button.disabled||!input.value.trim())return;
+          button.disabled=true;error.textContent='';
+          try{
+            await result(client().from('community_comments').insert({post_id:p.id,author_id:state.user.id,body:input.value.trim()}));
+            input.value='';button.hidden=true;
+            p.comments=Number(p.comments)+1;card.querySelector('[data-comment-count]').textContent=p.comments;
+            section.hidden=true;comments(card,p);
+          }catch(_){error.textContent='Comment not sent. Please try again.';}
+          finally{button.disabled=false;}
+        };
+      }
       section.querySelector('.gnet-comment-list').insertAdjacentHTML('beforeend',rows.slice(0,10).map(c=>`<div class="gnet-comment" data-comment="${esc(c.id)}">${identity(person(c.author_id))}<p>${esc(c.body)}</p>${c.author_id===state.user?.id?'<button class="gnet-text-link" data-delete-comment>Delete comment</button>':''}</div>`).join(''));
       section._cursor=rows.slice(0,10).at(-1)||cursor;
       const more=section.querySelector('.gnet-comments-more');more.hidden=rows.length<=10;more.disabled=false;
