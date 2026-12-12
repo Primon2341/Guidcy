@@ -6219,7 +6219,7 @@ cancelBooking=async function(bookingId,role){
     if(!window.__guidcyAuthReadyFired)return;
     const p=cp(), u=cu();
     const name=p.full_name || (u?.user_metadata?.full_name||u?.user_metadata?.name) || (u?.email?u.email.split('@')[0]:'User');
-    const av=p.avatar_url || u?.user_metadata?.avatar_url || u?.user_metadata?.picture || '';
+    const av=Object.prototype.hasOwnProperty.call(p,'avatar_url')?(p.avatar_url||''):(u?.user_metadata?.avatar_url||u?.user_metadata?.picture||'');
     const ini=p.avatar_initials || initials(name);
     [['udash-av','udash-name'],['cdash-av','cdash-name']].forEach(([a,n])=>{paintAvatar($(a),av,ini); const nm=$(n); if(nm)nm.textContent=name;});
     document.querySelectorAll('.avatar-chip').forEach(ch=>{if(av){ch.style.backgroundImage=`url("${av}")`;ch.style.backgroundSize='cover';ch.style.backgroundPosition='center';ch.textContent='';}});
@@ -18740,6 +18740,7 @@ var oldUD=window.swUD,oldCD=window.swCD,oldAD=window.swAD;if(oldUD?.__guidcyPers
     return 'user-dash';
   }
   function avatarUrlForProfile(p,u){
+    if(Object.prototype.hasOwnProperty.call(p,'avatar_url'))return clean(p.avatar_url);
     const direct=clean(p.avatar_url || p.profile_image_url || p.photo_url || p.image_url || p.picture || u.user_metadata?.avatar_url || u.user_metadata?.picture || '');
     if(direct)return direct;
     try{
@@ -21573,22 +21574,16 @@ var oldUD=window.swUD,oldCD=window.swCD,oldAD=window.swAD;if(oldUD?.__guidcyPers
       if(dataUrl)paintKnownAvatars(dataUrl);
       else ['udash-av','cdash-av','adash-av'].forEach(function(id){var el=$(id);applyAvatarToElement(el,'');if(el)el.textContent=mkInitialsSafe(currentProfileSafe()?.full_name||'Guidcy User');});
       try{window.updateNav?.()}catch(_){}
+      window.dispatchEvent(new CustomEvent('guidcy:profile-photo',{detail:{id:profileId(),avatar_url:dataUrl||''}}));
       return row;
     };
 	  function syncDashAvatarFromProfile(){
-	    var cp=currentProfileSafe()||{},u=currentUserSafe()||{},url=cp.avatar_url||cp.profile_image_url||'';
-	    if(!url){
-	      try{
-	        var keys=avatarStoreKeys(u.id||cp.id||'',u.email||cp.email||'');
-	        for(var i=0;i<keys.length;i++){url=localStorage.getItem(keys[i]);if(url)break;}
-	      }catch(_){}
-	    }
-	    if(!url)return;
-	    var role=cp.role||window.loggedIn||'';
-	    if(role==='consultant')applyAvatarToElement($('cdash-av'),url);
-	    else if(role==='user')applyAvatarToElement($('udash-av'),url);
-	    else if(role==='admin')applyAvatarToElement($('adash-av'),url);
-	  }
+        var cp=currentProfileSafe()||{},url=Object.prototype.hasOwnProperty.call(cp,'avatar_url')?(cp.avatar_url||''):(cp.profile_image_url||'');
+        var role=cp.role||window.loggedIn||'';
+        var id=role==='consultant'?'cdash-av':role==='user'?'udash-av':role==='admin'?'adash-av':'';
+        var el=$(id);applyAvatarToElement(el,url);
+        if(el&&!url)el.textContent=mkInitialsSafe(cp.full_name||'Guidcy User');
+      }
 	  function ensureModal(){
     var modal=$('guidcy-avatar-crop-modal');
     if(modal)return modal;
@@ -29531,7 +29526,21 @@ window.guidcyGoSignupFromLogin=function(){
   if(pending&&next===key)return pending;
   key=next;
   var args=arguments;
-  var request=Promise.resolve().then(function(){return read.apply(window,args)});
+  var epoch=window.__guidcyAuthEpoch||0;
+  var request=Promise.resolve().then(async function(){
+   var result=await read.apply(window,args),profile=window.currentProfile;
+   var client=window.guidcyGetSupabaseClient?.();
+   if(user?.id&&profile?.id===user.id&&profile.role==='consultant'&&client?.rpc){
+    try{
+     var identity=await client.rpc('community_profile',{p_id:user.id});
+     if(!identity.error&&identity.data?.id===user.id&&Object.prototype.hasOwnProperty.call(identity.data,'avatar_url')&&window.currentProfile===profile&&window.currentUser?.id===user.id&&epoch===(window.__guidcyAuthEpoch||0)&&!window.__guidcySignedOut){
+      profile.avatar_url=identity.data.avatar_url||'';
+      if(typeof currentProfile!=='undefined'&&currentProfile?.id===user.id)currentProfile.avatar_url=profile.avatar_url;
+     }
+    }catch(_){/* Keep the loaded account photo when the public profile is unavailable. */}
+   }
+   return result;
+  });
   pending=request;
   request.then(clear,clear);
   function clear(){if(pending===request)pending=null}
