@@ -6,7 +6,7 @@
 #guidcy-cookie-banner a{color:#1e72be;text-decoration:underline}
 .gc-actions{display:flex;flex-wrap:wrap;gap:10px}
 .gc-actions button,.gc-close{font:inherit;cursor:pointer;background:#fff;color:#1b5e98;border:1px solid #b7d3eb;border-radius:9px;min-height:44px;padding:9px 14px;font-weight:600}
-.gc-actions button:hover,.gc-close:hover{background:#edf5fc}
+@media(hover:hover) and (pointer:fine){.gc-actions button:hover,.gc-close:hover{background:#edf5fc}}
 .gc-actions button:focus-visible,.gc-close:focus-visible,#gc-analytics:focus-visible,[data-cookie-settings]:focus-visible{outline:3px solid #1e72be;outline-offset:3px}
 #guidcy-cookie-preferences{width:min(520px,calc(100% - 32px));max-height:85vh;max-height:85svh;margin:auto;overflow:auto}
 #guidcy-cookie-preferences::backdrop{background:#11294180}

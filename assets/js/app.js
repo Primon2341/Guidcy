@@ -8138,7 +8138,7 @@ cancelBooking=async function(bookingId,role){
   };
 
   var css = document.createElement('style');
-  css.textContent = '.wbn-delete-btn{padding:8px 16px;background:#FEF2F2;color:#B91C1C;border:1px solid #FCA5A5;border-radius:100px;font-size:13px;font-weight:var(--font-weight-semibold,600);cursor:pointer;font-family:DM Sans,sans-serif}.wbn-delete-btn:hover{background:#FEE2E2}@media(max-width:768px){.wbn-card{display:block!important;visibility:visible!important}.wbn-grid{display:grid!important;grid-template-columns:1fr!important}.wbn-section-head{gap:12px;align-items:flex-start}.wbn-card-footer{gap:10px;align-items:flex-start}.wbn-card-footer>div:last-child{width:100%;justify-content:flex-end}.wbn-delete-btn,.wbn-register-btn{min-height:38px}}';
+  css.textContent = '.wbn-delete-btn{padding:8px 16px;background:#FEF2F2;color:#B91C1C;border:1px solid #FCA5A5;border-radius:100px;font-size:13px;font-weight:var(--font-weight-semibold,600);cursor:pointer;font-family:DM Sans,sans-serif}@media(hover:hover) and (pointer:fine){.wbn-delete-btn:hover{background:#FEE2E2}}@media(max-width:768px){.wbn-card{display:block!important;visibility:visible!important}.wbn-grid{display:grid!important;grid-template-columns:1fr!important}.wbn-section-head{gap:12px;align-items:flex-start}.wbn-card-footer{gap:10px;align-items:flex-start}.wbn-card-footer>div:last-child{width:100%;justify-content:flex-end}.wbn-delete-btn,.wbn-register-btn{min-height:38px}}';
   document.head.appendChild(css);
 
   var previousGo = window.go;

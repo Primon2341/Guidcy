@@ -14,6 +14,7 @@ function socialFixture(){
  const owner='11111111-1111-4111-8111-111111111111',expert='22222222-2222-4222-8222-222222222222',member='33333333-3333-4333-8333-333333333333';
  const makeID=n=>'aaaaaaaa-aaaa-4aaa-8aaa-'+String(n).padStart(12,'0');
  const people=[{id:owner,name:'Test User',headline:'Product Designer',professional_status:'open_to_work',professional_status_note:'Retired status fixture',public_contact_email:'private-fixture@example.com',website_url:'https://example.com/private',linkedin_url:'https://linkedin.com/in/private-fixture',company:'Guidcy',cover_path:owner+'/'+makeID(900)+'.webp',followers:0,following:0},{id:expert,name:'Test Expert',headline:'Career Coach',company:'Guidcy Technologies',college:'Test College',consultant_id:'test-expert',expertise:['Career growth','Technology'],followers:0,following:0},{id:member,name:'Community Member',headline:'Software Engineer',company:'Example',college:'Test College',followers:0,following:0}];
+ window.__communityPeople=people;
  const tables=window.__social={community_posts:Array.from({length:15},(_,i)=>({id:makeID(i+1),author_id:i%2?member:expert,body:i===0?'A practical lesson from mentoring: ask better questions. <img src=x onerror=alert(1)>':'Community perspective '+(i+1),kind:'Insight',image_path:null,image_alt:'',created_at:new Date(Date.now()-i*3600000-1000).toISOString(),updated_at:new Date(Date.now()-i*3600000-1000).toISOString()})),saved_consultants:[],community_likes:[],community_saves:[],community_follows:[],community_comments:[],profile_entries:[],profile_featured:[],community_organizations:[{id:makeID(901),kind:'company',name:'Guidcy',name_key:'guidcy',logo_url:'/assets/images/guidcy-mark.png',is_approved:true},{id:makeID(902),kind:'company',name:'Optical Research',name_key:'optical research',logo_url:'/assets/images/guidcy-mark.png',is_approved:true},{id:makeID(903),kind:'college',name:'IIT Roorkee',name_key:'iit roorkee',logo_url:'/assets/images/guidcy-mark.png',is_approved:true}]};
  let sequence=20;window.__socialQueries=[];window.__authListeners=[];window.__uploads=[];window.__removedImages=[];
  const native=window.supabase.createClient;
@@ -90,6 +91,17 @@ let browser;
   window.__legacyProfilePaints=[];
   new MutationObserver(()=>{if(document.querySelector('#page-profile.on .profile-avatar,#page-profile.on .profile-role,#page-profile.on .guidcy-profile-experience'))window.__legacyProfilePaints.push('legacy');}).observe(document,{childList:true,subtree:true});
  });
+ const touchContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const touchPage=await touchContext.newPage();
+ await touchPage.route('**/*',route=>route.request().url().startsWith(origin)?route.continue():route.abort());
+ await touchPage.setContent('<link rel="stylesheet" href="'+origin+'/assets/css/site.css"><button class="gnet-button" style="margin:40px">Test button</button>');
+ await touchPage.waitForFunction(()=>document.styleSheets.length>0);
+ const touchButton=touchPage.getByRole('button',{name:'Test button',exact:true});
+ await touchPage.waitForTimeout(200);
+ const originalColor=await touchButton.evaluate(el=>getComputedStyle(el).backgroundColor);
+ await touchButton.tap();await touchPage.waitForTimeout(200);
+ assert.deepEqual(await touchButton.evaluate(el=>[getComputedStyle(el).backgroundColor,getComputedStyle(el).webkitTapHighlightColor]),[originalColor,'rgba(0, 0, 0, 0)'],'touch taps keep the button styling and have no highlight rectangle');
+ await touchContext.close();
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  let releaseColdLoad;
  const coldLoad=new Promise(resolve=>releaseColdLoad=resolve);
@@ -171,6 +183,7 @@ let browser;
  await first.locator('[data-action=like]').click();await page.waitForFunction(()=>document.querySelector('[data-like-count]').textContent==='1 likes');
  await first.locator('[data-action=save]').click();await page.waitForFunction(()=>document.querySelector('[data-save-label]').textContent==='Saved');
  await first.locator('[data-action=comments]').last().click();await first.locator('.gnet-comment-form textarea').fill('A useful professional discussion.');await first.locator('.gnet-comment-form button').click();await page.waitForSelector('.gnet-comment');assert.match(await first.locator('.gnet-comments').innerText(),/useful professional/);
+
  await first.locator('[data-action=share]').click();assert.match(await page.locator('#gnet-share-url').inputValue(),/\?post=aaaaaaaa/);assert.equal(await page.locator('#gnet-dialog a[target=_blank]').count(),3);await page.locator('#gnet-dialog [data-close]').click();
  await page.locator('.gnet-compose-trigger').click();await page.locator('#gnet-body').fill('My achievement from the browser test');
  await page.locator('#gnet-file').setInputFiles({name:'test.png',mimeType:'image/png',buffer:fs.readFileSync(path.resolve(__dirname,'../favicon-192x192.png'))});
@@ -332,6 +345,31 @@ let browser;
  const educationCleared=await page.evaluate(async()=>{const c=window.guidcyGetSupabaseClient();await c.from('consultants').update({highest_education:'',college:''}).eq('id','test-expert');window.guidcyBroadcastDataChange('consultants');const rows=await window.fetchConsultants({}),suggestions=await window.GuidcyConsultantSearch.loadCandidates();window.renderGrid(rows,'browse-grid');return {degree:rows.find(c=>c.id==='test-expert').highest_education,college:rows.find(c=>c.id==='test-expert').college,searchDegree:suggestions.find(c=>c.id==='test-expert').highest_education,card:document.querySelector('#browse-grid [data-consultant-id="test-expert"]').textContent};});
  assert.equal(educationCleared.degree,'');assert.equal(educationCleared.college,'');assert.equal(educationCleared.searchDegree,'');assert.doesNotMatch(educationCleared.card,/M.Tech|IIT Roorkee/);
 
+ {
+ await page.goto(origin);await page.waitForSelector('.gnet-post');
+ const first=page.locator('.gnet-post').first();
+ const body=first.locator('.gnet-post-body'),like=first.locator('[data-action=like]');
+ await body.tap();assert.equal(await like.getAttribute('aria-pressed'),'false','single tap leaves Like unchanged');
+ await page.waitForTimeout(400);
+ await body.tap();await body.tap();await page.waitForFunction(()=>!document.querySelector('.gnet-post [data-action=like]').disabled);
+ assert.equal(await like.getAttribute('aria-pressed'),'true','double tap likes');
+ await body.tap();await body.tap();await page.waitForFunction(()=>!document.querySelector('.gnet-post [data-action=like]').disabled);
+ assert.equal(await like.getAttribute('aria-pressed'),'false','another double tap removes Like');
+ await page.evaluate(()=>window.__failSocial=true);
+ await body.tap();await body.tap();await page.waitForFunction(()=>!document.querySelector('.gnet-post [data-action=like]').disabled);
+ assert.equal(await like.getAttribute('aria-pressed'),'false','failed double tap restores the prior state');
+ await body.dblclick();await page.waitForFunction(()=>!document.querySelector('.gnet-post [data-action=like]').disabled);
+ assert.equal(await like.getAttribute('aria-pressed'),'true','desktop double click uses the same action');
+ await body.dblclick();await page.waitForFunction(()=>!document.querySelector('.gnet-post [data-action=like]').disabled);
+ assert.equal(await like.getAttribute('aria-pressed'),'false');
+
+
+ await page.evaluate(()=>Object.assign(window.__communityPeople[0],{headline:' Startup ',company:'startup'}));
+ await first.locator('[data-action=comments]').last().click();
+ await first.locator('.gnet-comment-form textarea').fill('A useful professional discussion.');
+ await first.locator('.gnet-comment-form button').click();await page.waitForSelector('.gnet-comment');
+ assert.equal(await first.locator('.gnet-comment .gnet-headline').first().textContent(),'Startup','comment identity displays the repeated headline and company once');
+ }
  assert.deepEqual(errors,[]);
  // Read-only smoke test against the configured public database. No fixture/auth writes.
  if(process.env.COMMUNITY_LIVE==='1'){

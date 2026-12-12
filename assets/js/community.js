@@ -26,7 +26,9 @@
     return p.id===state.user?.id?'':`<button class="gnet-follow" data-follow="${esc(p.id)}" aria-pressed="${!!p.is_following}">${followLabel(p.is_following)}</button>`;
   }
   function identity(p) {
-    return `<a class="gnet-person" href="${esc(href(p))}">${avatar(p)}<span><strong>${esc(p.name)}</strong><span class="gnet-headline">${esc([p.headline,p.company].filter(Boolean).join(' · ')||'Guidcy community member')}</span></span></a>`;
+    const headline=(p.headline||'').trim(),company=(p.company||'').trim();
+    const subtitle=[headline,company.toLowerCase()!==headline.toLowerCase()?company:''].filter(Boolean).join(' · ')||'Guidcy community member';
+    return `<a class="gnet-person" href="${esc(href(p))}">${avatar(p)}<span><strong>${esc(p.name)}</strong><span class="gnet-headline">${esc(subtitle)}</span></span></a>`;
   }
   function notice(message) {window.toast?.(message);}
   async function result(query) {const r=await query;if(r.error)throw r.error;return r.data || [];}
@@ -600,6 +602,23 @@
     c.auth.onAuthStateChange((_event,session)=>setTimeout(()=>update(session?.user||null),0));
     return authReady;
   }
+  let postPress=null,postTap=null;
+  document.addEventListener('pointerdown',e=>{
+    postPress={id:e.pointerId,at:e.timeStamp,x:e.clientX,y:e.clientY};
+  });
+  document.addEventListener('pointercancel',()=>{postPress=null;postTap=null;});
+  document.addEventListener('pointerup',e=>{
+    const press=postPress;postPress=null;
+    const content=e.target.closest('.gnet-post-body,.gnet-post-image');
+    if(!content||!press||press.id!==e.pointerId||!e.isPrimary||e.button!==0||e.timeStamp-press.at>350||Math.hypot(e.clientX-press.x,e.clientY-press.y)>16||e.target.closest('a,button,input,textarea,select,summary,[contenteditable]')){
+      postTap=null;return;
+    }
+    const card=content.closest('.gnet-post');
+    if(postTap?.card===card&&e.timeStamp-postTap.at<350&&Math.hypot(e.clientX-postTap.x,e.clientY-postTap.y)<24){
+      postTap=null;
+      card.querySelector('[data-action=like]')?.click();
+    }else postTap={card,at:e.timeStamp,x:e.clientX,y:e.clientY};
+  });
   document.addEventListener('click',e=>{
     const organization=e.target.closest('a.gnet-organization-link');
     if(organization&&!e.defaultPrevented&&e.button===0&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&typeof window.guidcyNavigate==='function'){e.preventDefault();window.guidcyNavigate(organization.getAttribute('href'));return;}
