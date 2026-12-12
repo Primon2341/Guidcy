@@ -979,5 +979,6 @@ label,button{font-weight:var(--font-weight-medium)}
 /* A compact status replaces temporary loading cards. */
 .guidcy-loading{display:flex;align-items:center;gap:9px;grid-column:1/-1;margin:16px 0;color:var(--muted);font-size:13px;line-height:1.5}
 .guidcy-loading::before{content:"";flex:0 0 12px;width:12px;height:12px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:guidcy-loading-spin .8s linear infinite}
+.results-count.guidcy-loading{margin:0}
 @keyframes guidcy-loading-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.guidcy-loading::before{animation:none}}

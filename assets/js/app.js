@@ -4994,10 +4994,9 @@ async function applyFilters(){
      landed on top of the correct one. Only the newest run may touch the DOM. */
   const run=++window.__guidcyFilterRun;
   const f=guidcyReadBrowseFilters(); browseFilters=f;
-  const g=document.getElementById('browse-grid'); if(g)g.innerHTML='<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--muted)"><div style="font-size:28px;margin-bottom:8px">⏳</div>Searching experts...</div>';
-  /* Blank the count too, or the previous category's number stays on screen
-     next to a loading grid. */
-  const loadingCount=document.getElementById('browse-count'); if(loadingCount)loadingCount.textContent='Loading experts...';
+  const g=document.getElementById('browse-grid'); if(g)g.setAttribute('aria-busy','true');
+  const loadingCount=document.getElementById('browse-count');
+  if(loadingCount){loadingCount.textContent='Loading experts...';loadingCount.classList.add('guidcy-loading');loadingCount.setAttribute('role','status');}
   let list=[]; try{list=await fetchConsultants(f);}catch(e){console.error('Filter failed',e);list=[];}
   if(run!==window.__guidcyFilterRun)return;
   if(f.experience?.length){ list=list.filter(c=>{ const txt=String(c.experience||c.exp||'').toLowerCase(); const num=parseFloat(txt.match(/\d+/)?.[0]||'0'); return f.experience.some(e=>e==='10+'?num>=10:e==='5+'?num>=5:true); }); }
@@ -5005,8 +5004,9 @@ async function applyFilters(){
   /* renderGrid drops anything that fails the approved check, so count what it
      actually drew rather than what we handed it. */
   const shown=renderGrid(list,'browse-grid');
+  if(g)g.removeAttribute('aria-busy');
   const n=Array.isArray(shown)?shown.length:list.length;
-  const count=document.getElementById('browse-count'); if(count)count.textContent=`Showing ${n} expert${n===1?'':'s'}`;
+  const count=document.getElementById('browse-count'); if(count){count.classList.remove('guidcy-loading');count.textContent=`Showing ${n} expert${n===1?'':'s'}`;}
   const active=document.getElementById('active-filters'); if(active){ const pills=[...f.categories,...f.sessionTypes,...f.languages,...f.experience,f.minRating?`${f.minRating}+ rating`:null,f.search?`Search: ${guidcyEscHtml(f.search)}`:null].filter(Boolean); active.innerHTML=pills.map(p=>`<span class="filter-pill">${p}<button onclick="clearFilters()">×</button></span>`).join(''); }
 }
 let guidcyBrowseSearchTimer=null;
