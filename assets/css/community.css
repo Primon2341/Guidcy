@@ -215,3 +215,5 @@
 .gnet-organization-link{color:inherit}
 .gnet-organization-link:hover{color:var(--blue-d);text-decoration:underline}
 .gnet-organization-link:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:3px}
+
+#gnet-me:has(>[role=status]),.gnet-profile-page .gnet-profile-header[aria-busy=true]{background:transparent!important;border-color:transparent!important;box-shadow:none!important}

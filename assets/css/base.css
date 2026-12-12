@@ -975,3 +975,9 @@ label,button{font-weight:var(--font-weight-medium)}
 .earnings-bar{width:100%;background:var(--blue);border-radius:4px 4px 0 0}
 .earnings-empty{min-height:150px;display:grid;place-items:center;color:var(--muted);font-size:13px}
 @media(max-width:600px){.earnings-bars{min-width:640px}.earnings-month{font-size:10px}}
+
+/* A compact status replaces temporary loading cards. */
+.guidcy-loading{display:flex;align-items:center;gap:9px;grid-column:1/-1;margin:16px 0;color:var(--muted);font-size:13px;line-height:1.5}
+.guidcy-loading::before{content:"";flex:0 0 12px;width:12px;height:12px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:guidcy-loading-spin .8s linear infinite}
+@keyframes guidcy-loading-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.guidcy-loading::before{animation:none}}

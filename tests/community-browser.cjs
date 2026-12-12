@@ -97,6 +97,7 @@ let browser;
  await page.goto(origin,{waitUntil:'commit'});
  await page.waitForSelector('#gnet-feed [role=status]');
  assert.equal(await page.locator('.gnet-skeleton,#guidcy-boot-skeleton').count(),0,'cold load ignores old loading rectangles');
+ assert.deepEqual(await page.locator('#gnet-me').evaluate(el=>{const css=getComputedStyle(el);return [css.backgroundColor,css.borderTopColor,css.boxShadow]}),['rgba(0, 0, 0, 0)','rgba(0, 0, 0, 0)','none'],'cold profile status has no card box');
  releaseColdLoad();await page.waitForSelector('.gnet-post');await page.unroute('**/assets/js/app.js*');
  await page.waitForFunction(()=>document.querySelector('#gnet-me').textContent.includes('Test User'));
  await page.waitForSelector('#gnet-me .gnet-mini-cover img');assert.equal(await page.locator('#gnet-me .gnet-mini-cover').evaluate(el=>Math.abs(el.clientWidth/el.clientHeight-4)<.1),true,'cover reserves a 4:1 area even when source image has another ratio');

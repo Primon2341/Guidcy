@@ -17,7 +17,7 @@
     /* webinars */
     'wbn-cards', 'wbn-regs-list',
     /* marketplace and careers */
-    'gmkt-grid', 'gc-list', 'jobs-main-area', 'sf-results', 'opp-results'
+    'gmkt-grid', 'gc-list', 'jobs-main-area', 'sf-results', 'opp-results-area'
   ];
   /* The wording the existing renderers use for their placeholders. */
   var PLACEHOLDER_WORDS = /(loading|searching|filtering|please wait|fetching)/i;
@@ -89,8 +89,17 @@
               return;
             }
             setBusy(target, false);
+            if(skeleton){
+              var pending=document.createElement('div');pending.innerHTML=html;
+              var heading=pending.querySelector('.dash-title');
+              if(heading)heading.remove();
+              var status=document.createElement('p');
+              status.className='guidcy-loading';status.setAttribute('role','status');
+              status.textContent=pending.textContent.trim();
+              html=(heading?heading.outerHTML:'')+status.outerHTML;
+            }
             // Preserve focused controls and mounted descendants for identical data.
-            if(previous!==html)native.set.call(target, value);
+            if(previous!==html)native.set.call(target, html);
             window.guidcyFinishPanelRefresh(target);
             target.classList.toggle('guidcy-panel-skeleton', skeleton);
             if (skeleton) target.setAttribute('aria-busy', 'true'); else target.removeAttribute('aria-busy');

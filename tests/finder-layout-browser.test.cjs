@@ -44,6 +44,27 @@ const server=http.createServer((req,res)=>{let file=path.join(root,new URL(req.u
    const state=await page.locator('#'+id).evaluate(e=>({height:e.offsetHeight,busy:e.getAttribute('aria-busy')==='true',skeleton:e.classList.contains('guidcy-panel-skeleton'),before:getComputedStyle(e,'::before').content}));
    assert.deepEqual(state,{height:0,busy:false,skeleton:false,before:'none'},url+' empty results do not draw a box');
    await page.screenshot({path:'/private/tmp/guidcy-fixed-'+id+'-'+width+'.png',fullPage:true});
+   const loadingChecks=await page.evaluate(()=>{
+    return ['cats-full-grid','gmkt-grid','opp-results-area'].map(id=>{
+     const panel=document.getElementById(id);
+     panel.innerHTML='<p>Existing results</p>';
+     const existing=panel.firstChild;
+     const placeholder='<div style="background:#ddd;border:1px solid #aaa;border-radius:12px;height:180px">Loading results…</div>';
+     panel.innerHTML=placeholder;
+     const retained=panel.firstChild===existing;
+     panel.replaceChildren();
+     panel.innerHTML=placeholder;
+     const status=panel.querySelector('[role=status]');
+     const css=getComputedStyle(status),ring=getComputedStyle(status,'::before');
+     const plain=css.backgroundColor==='rgba(0, 0, 0, 0)'&&css.borderTopWidth==='0px'&&css.height!=='180px';
+     const circular=ring.borderRadius==='50%'&&ring.width===ring.height;
+     panel.innerHTML='<p>Could not load results. Try again.</p>';
+     const error=panel.textContent.includes('Could not load')&&!panel.hasAttribute('aria-busy');
+     panel.innerHTML='';
+     return {id,retained,plain,circular,error};
+    });
+   });
+   assert.ok(loadingChecks.every(r=>r.retained&&r.plain&&r.circular&&r.error),JSON.stringify(loadingChecks));
    await page.evaluate(()=>window.__nav=document.querySelector('#nav-right').firstElementChild);
    if(id==='jobs-main-area'){
     await page.locator('#job-q').fill('Developer');await page.locator('#job-search-btn').click();

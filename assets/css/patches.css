@@ -2649,7 +2649,7 @@ body.gmob-open .dash-mobile-toggle{visibility:hidden!important;pointer-events:no
 /* Stable revalidation: content stays opaque, only empty regions reserve space. */
 .guidcy-panel-busy::before{display:none!important}
 .guidcy-panel-swap{animation:none!important}
-.guidcy-panel-skeleton{min-height:240px;position:relative}
+.guidcy-panel-skeleton{min-height:240px;position:relative;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 #udash-main:empty,#cdash-main:empty,#adash-main:empty{min-height:480px}
 #wbn-cards:empty,#browse-grid:empty,#cons-grid:empty,#gmkt-grid:empty{min-height:320px}
 [data-guidcy-restored]{cursor:default}
